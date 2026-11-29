@@ -127,7 +127,8 @@ def main():
 
     models = {
         "Baseline": "cnn_baseline_validated.pth",
-        "FGSM Defense": "cnn_fgsm_adversarial.pth"
+        "FGSM Defense": "cnn_fgsm_adversarial.pth",
+        "PGD Defense": "cnn_pgd_adversarial.pth"
     }
 
     epsilons = [0.01, 0.02, 0.04, 0.08]

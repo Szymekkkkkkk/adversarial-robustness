@@ -4,9 +4,17 @@
 
 Celem przeprowadzonych eksperymentów jest zbadanie odporności konwolucyjnej sieci neuronowej (CNN) na ataki adversarialne. Badania realizowane są z wykorzystaniem zbioru CIFAR-10.
 
-W pierwszej kolejności wytrenowano model bazowy, który stanowi punkt odniesienia dla kolejnych eksperymentów. Następnie przeprowadzono ocenę jakości klasyfikacji oraz zbadano wpływ ataku FGSM (Fast Gradient Sign Method) na skuteczność modelu.
+Projekt obejmuje następujące etapy:
 
-Wszystkie wyniki są zapisywane w katalogu `results/metrics/`, natomiast wygenerowane wykresy w `results/figures/`.
+1. Przygotowanie i analizę zbioru danych CIFAR-10.
+2. Implementację i trening własnej sieci CNN.
+3. Ocenę jakości klasyfikacji modelu bazowego.
+4. Implementację i testowanie ataków FGSM oraz PGD.
+5. Zastosowanie metod Adversarial Training.
+6. Porównanie odporności modelu bazowego i modeli obronnych.
+7. Analizę wyników oraz sformułowanie wniosków.
+
+Wszystkie wyniki eksperymentów zapisywane są w katalogu `results/metrics/`, natomiast wykresy i wizualizacje w katalogu `results/figures/`.
 
 ---
 
@@ -147,16 +155,18 @@ Atak polega na wprowadzeniu perturbacji do oryginalnego obrazu w kierunku wyznac
 
 Wykorzystany wzór:
 
-x_adv = x + ε · sign(∇x J(θ, x, y))
+\[
+x_{adv} = x + \epsilon \cdot sign(\nabla_x J(\theta,x,y))
+\]
 
 Gdzie:
 
-- x – oryginalny obraz.
-- x_adv – obraz po modyfikacji adversarialnej.
-- ε – parametr określający siłę perturbacji.
-- J – funkcja straty.
-- ∇x J – gradient funkcji straty względem obrazu wejściowego.
-- sign – funkcja zwracająca znak poszczególnych wartości gradientu.
+- \(x\) – oryginalny obraz.
+- \(x_{adv}\) – obraz po modyfikacji adversarialnej.
+- \(\epsilon\) – parametr określający siłę perturbacji.
+- \(J\) – funkcja straty.
+- \(\nabla_x J\) – gradient funkcji straty względem obrazu wejściowego.
+- \(sign\) – funkcja zwracająca znak poszczególnych wartości gradientu.
 
 W eksperymencie zastosowano atak nietargetowany (untargeted attack).
 
@@ -252,55 +262,34 @@ Szczególnie istotny jest wynik uzyskany dla epsilon = 0,01, gdzie dokładność
 
 Oznacza to, że nawet niewielka perturbacja może znacząco wpłynąć na działanie badanego klasyfikatora.
 
-Uzyskane wyniki stanowią punkt odniesienia do dalszych badań nad bardziej zaawansowanymi atakami adversarialnymi oraz metodami zwiększania odporności sieci neuronowych.
-
 ---
 
-## 5. Podsumowanie dotychczasowych badań
+## 5. Eksperyment PGD – Projected Gradient Descent
 
-W dotychczasowej części projektu wykonano:
+### 5.1. Cel eksperymentu
 
-1. Przygotowanie zbioru CIFAR-10.
-2. Analizę danych i rozkładu klas.
-3. Normalizację obrazów.
-4. Implementację własnej konwolucyjnej sieci neuronowej CNN.
-5. Trening modelu bazowego.
-6. Podział danych na zbiory treningowy, walidacyjny i testowy.
-7. Szczegółową ocenę jakości klasyfikacji.
-8. Implementację ataku FGSM.
-9. Przeprowadzenie eksperymentów dla pięciu wartości epsilon.
-10. Analizę skuteczności ataku na podstawie Robust Accuracy i Attack Success Rate.
+Kolejnym etapem badań było sprawdzenie podatności bazowej sieci CNN na iteracyjny atak adversarialny PGD (Projected Gradient Descent).
 
-Model bazowy osiągnął dokładność testową 78,19%. Po zastosowaniu ataku FGSM dokładność spadła do 13,04% już przy epsilon = 0,01.
+W przeciwieństwie do FGSM, który wykorzystuje pojedynczy krok aktualizacji, PGD wykonuje wiele iteracji, stopniowo modyfikując obraz wejściowy.
 
-Wyniki stanowią podstawę do dalszych eksperymentów, których celem będzie porównanie różnych metod atakowania sieci neuronowych oraz sprawdzenie skuteczności mechanizmów obronnych.
+Po każdym kroku perturbacja jest rzutowana na dozwolony obszar, dzięki czemu jej wielkość nie przekracza ustalonego ograniczenia epsilon.
 
----
+### 5.2. Konfiguracja eksperymentu
 
-## 6. Kolejne etapy badań
+Eksperyment wykonano na zbiorze testowym CIFAR-10 obejmującym 10 000 obrazów.
 
-Planowane kolejne etapy projektu:
+Wykorzystano ten sam model bazowy, którego dokładność klasyfikacji na oryginalnych danych wynosiła 78,19%.
 
-- Implementacja ataku PGD (Projected Gradient Descent).
-- Porównanie skuteczności FGSM i PGD.
-- Implementacja metod obrony adversarialnej.
-- Przeprowadzenie treningu adversarialnego.
-- Ocena odporności modeli po zastosowaniu obrony.
-- Porównanie wyników wszystkich przeprowadzonych eksperymentów.
-- Sformułowanie końcowych wniosków badawczych.
+Zastosowano następujące parametry:
 
-Wyniki kolejnych eksperymentów będą dodawane do niniejszego dokumentu po ich rzeczywistym przeprowadzeniu.
+| Parametr | Wartość |
+|---|---:|
+| Liczba kroków PGD | 10 |
+| Random start | True |
+| Alpha | Epsilon / 4 |
+| Epsilon | 0,01; 0,02; 0,04; 0,08 |
 
-
-## Eksperyment PGD — wyniki i wnioski
-
-W kolejnym etapie przeprowadzono ocenę podatności bazowej sieci CNN na iteracyjny atak adversarialny PGD (Projected Gradient Descent).
-
-Eksperyment wykonano na zbiorze testowym CIFAR-10 obejmującym 10 000 obrazów. Wykorzystano ten sam model bazowy, którego dokładność klasyfikacji na oryginalnych danych wynosiła 78,19%.
-
-Zastosowano 10 iteracji ataku PGD, random start oraz parametr alpha równy epsilon/4.
-
-### Wyniki eksperymentu
+### 5.3. Wyniki eksperymentu
 
 | Epsilon | Robust Accuracy | ASR |
 |---:|---:|---:|
@@ -310,54 +299,400 @@ Zastosowano 10 iteracji ataku PGD, random start oraz parametr alpha równy epsil
 | 0,04 | 0,00% | 100,00% |
 | 0,08 | 0,00% | 100,00% |
 
-### Wnioski
+Wyniki zapisano w pliku:
+
+`results/metrics/pgd_results.csv`
+
+### 5.4. Analiza wyników
 
 Eksperyment wykazał bardzo wysoką podatność badanego modelu CNN na atak PGD.
 
-Już przy epsilon = 0,01 dokładność klasyfikacji spadła z 78,19% do 3,84%. Przy epsilon = 0,02 model praktycznie całkowicie utracił zdolność poprawnej klasyfikacji zmodyfikowanych obrazów.
+Już przy epsilon = 0,01 dokładność klasyfikacji spadła z 78,19% do 3,84%.
+
+Przy epsilon = 0,02 model praktycznie całkowicie utracił zdolność poprawnej klasyfikacji zmodyfikowanych obrazów.
 
 Przy epsilon = 0,04 oraz epsilon = 0,08 skuteczność ataku osiągnęła 100%.
-
-### Porównanie FGSM i PGD
 
 W przeprowadzonych eksperymentach PGD osiągnął niższą dokładność klasyfikacji niż FGSM dla wszystkich niezerowych wartości epsilon.
 
 Wyniki wskazują, że iteracyjny charakter PGD pozwala skuteczniej generować obrazy adversarialne niż jednorazowa perturbacja FGSM.
 
-Uzyskane rezultaty stanowią podstawę do kolejnego etapu projektu, którym będzie implementacja metod zwiększania odporności sieci neuronowej.
+### 5.5. Wizualizacja wyników
 
+Wykres wyników eksperymentu PGD zapisano w:
 
-## Eksperyment FGSM Adversarial Training — wyniki
+`results/figures/pgd_analysis.png`
+
+### 5.6. Wnioski z eksperymentu PGD
+
+Atak PGD okazał się szczególnie skuteczny przeciwko modelowi bazowemu.
+
+Wyniki potwierdzają, że sama wysoka dokładność klasyfikacji na czystych danych nie oznacza odporności sieci neuronowej na celowo przygotowane perturbacje.
+
+Uzyskane rezultaty uzasadniają zastosowanie metod obronnych, których skuteczność zostanie oceniona w kolejnych eksperymentach.
+
+---
+
+## 6. FGSM Adversarial Training
+
+### 6.1. Cel eksperymentu
 
 W celu zwiększenia odporności bazowej sieci CNN zastosowano metodę FGSM Adversarial Training.
 
-Model trenowano przez 15 epok z wykorzystaniem:
-- Optymalizatora Adam.
-- Learning rate: 0.001.
-- Batch size: 128.
-- Epsilon: 0.01.
-- Zbioru CIFAR-10.
+Metoda polega na generowaniu przykładów adversarialnych podczas treningu i wykorzystywaniu ich jako danych wejściowych w procesie aktualizacji wag modelu.
 
-Najlepsza odporność walidacyjna wyniosła 56.62%.
+Celem jest nauczenie sieci poprawnej klasyfikacji nie tylko oryginalnych obrazów, ale również obrazów zawierających perturbacje adversarialne.
 
-### Porównanie z modelem bazowym
+### 6.2. Konfiguracja treningu
+
+Model trenowano przez 15 epok z wykorzystaniem następujących parametrów:
+
+| Parametr | Wartość |
+|---|---:|
+| Liczba epok | 15 |
+| Batch size | 128 |
+| Optymalizator | Adam |
+| Learning rate | 0.001 |
+| Epsilon | 0.01 |
+| Zbiór danych | CIFAR-10 |
+
+Podczas generowania przykładów adversarialnych model przełączano w tryb ewaluacyjny, aby zapobiec aktualizacji statystyk Batch Normalization. Następnie model wracał do trybu treningowego w celu aktualizacji wag.
+
+### 6.3. Wyniki treningu
+
+Najlepsza odporność walidacyjna wyniosła 56,62%.
+
+Model zapisano w:
+
+`results/models/cnn_fgsm_adversarial.pth`
+
+Historia treningu:
+
+`results/metrics/fgsm_adversarial_training_history.json`
+
+### 6.4. Wstępne porównanie z modelem bazowym
+
+W ramach wcześniejszej ewaluacji uzyskano następujące wyniki:
 
 | Metryka | Baseline | FGSM Defense |
 |---|---:|---:|
-| Clean Accuracy | 78.19% | 73.20% |
-| FGSM (0.01) | 13.04% | 56.17% |
-| PGD (0.01) | 3.84% | 54.49% |
+| Clean Accuracy | 78,19% | 73,20% |
+| FGSM (0,01) | 13,04% | 56,17% |
+| PGD (0,01) | 3,84% | 54,49% |
 
-### Wnioski
+Wartości te pochodzą z wcześniejszego porównania modeli. W końcowym porównaniu wszystkich trzech modeli wykorzystano osobny, wspólny przebieg ewaluacji, którego wyniki przedstawiono w rozdziale 8.
+
+### 6.5. Wnioski
 
 Zastosowanie FGSM Adversarial Training znacząco poprawiło odporność modelu na badane ataki adversarialne.
 
-Odporność na FGSM wzrosła o 43.13 punktu procentowego, natomiast odporność na PGD wzrosła o 50.65 punktu procentowego.
+Odporność na FGSM przy epsilon = 0,01 wzrosła z 13,04% do 56,17% w ramach wcześniejszego porównania.
 
-Zaobserwowano jednocześnie niewielki spadek dokładności klasyfikacji na czystych obrazach z 78.19% do 73.20%.
+Zaobserwowano jednocześnie spadek dokładności klasyfikacji na czystych obrazach z 78,19% do 73,20%.
 
-Wyniki wskazują, że trening adversarialny z wykorzystaniem FGSM może poprawiać odporność również na silniejszy, iteracyjny atak PGD.
+Wyniki wskazują, że trening adversarialny z wykorzystaniem FGSM może poprawiać odporność również na iteracyjny atak PGD.
 
-Model obronny nie zapewnia jednak pełnej odporności. Przy epsilon = 0.08 dokładność klasyfikacji pod atakiem PGD wyniosła zaledwie 0.37%.
+Model obronny nie zapewnia jednak pełnej odporności. Przy większych wartościach epsilon jego skuteczność nadal wyraźnie spada.
 
-Wyniki uzasadniają przeprowadzenie kolejnego eksperymentu z wykorzystaniem PGD Adversarial Training.
+---
+
+## 7. PGD Adversarial Training
+
+### 7.1. Cel eksperymentu
+
+W kolejnym etapie projektu zastosowano metodę PGD Adversarial Training.
+
+Celem było sprawdzenie, czy trenowanie modelu na przykładach generowanych przez iteracyjny atak PGD pozwoli uzyskać większą odporność niż w przypadku treningu wykorzystującego FGSM.
+
+Podczas treningu przykłady adversarialne są generowane za pomocą wielokrotnego wykorzystania gradientu funkcji straty. Następnie model jest aktualizowany na podstawie wygenerowanych obrazów.
+
+### 7.2. Konfiguracja treningu
+
+Trening przeprowadzono z wykorzystaniem następujących parametrów:
+
+| Parametr | Wartość |
+|---|---:|
+| Liczba epok | 15 |
+| Batch size | 128 |
+| Optymalizator | Adam |
+| Learning rate | 0.001 |
+| Epsilon | 0.01 |
+| Alpha | 0.0025 |
+| Liczba kroków PGD | 10 |
+| Random start | True |
+| Zbiór danych | CIFAR-10 |
+
+Do generowania przykładów adversarialnych wykorzystano własną implementację ataku PGD.
+
+Podczas generowania perturbacji model znajdował się w trybie ewaluacyjnym. Po wygenerowaniu przykładów przełączano go z powrotem w tryb treningowy.
+
+### 7.3. Wyniki treningu
+
+Trening zakończono po 15 epokach.
+
+Uzyskano następujące wyniki:
+
+| Metryka | Wynik |
+|---|---:|
+| Najlepsza odporność walidacyjna | 54,48% |
+| Val Clean Accuracy w ostatniej epoce | 73,20% |
+| Val Robust Accuracy w ostatniej epoce | 54,38% |
+| Train Loss w ostatniej epoce | 1,0685 |
+| Train Adversarial Accuracy w ostatniej epoce | 59,97% |
+| Val Loss w ostatniej epoce | 1,2087 |
+
+Najlepszy model zapisano w:
+
+`results/models/cnn_pgd_adversarial.pth`
+
+Historia treningu została zapisana w:
+
+`results/metrics/pgd_adversarial_training_history.json`
+
+### 7.4. Analiza wyników treningu
+
+Najlepsza odporność walidacyjna wyniosła 54,48%.
+
+W ostatniej epoce uzyskano odporność walidacyjną 54,38%, a dokładność na czystych danych walidacyjnych wyniosła 73,20%.
+
+Różnica pomiędzy najlepszym wynikiem walidacyjnym a wynikiem ostatniej epoki wyniosła 0,10 punktu procentowego.
+
+Wyniki pokazują, że model nauczył się klasyfikować przykłady adversarialne, jednak sama metoda PGD Adversarial Training nie gwarantuje automatycznie uzyskania lepszej odporności niż trening wykorzystujący FGSM.
+
+### 7.5. Wnioski
+
+PGD Adversarial Training pozwolił uzyskać model o wyraźnie większej odporności niż model bazowy.
+
+Jednocześnie jego skuteczność wymaga bezpośredniego porównania z modelem FGSM Defense na tych samych danych testowych i przy identycznych parametrach ataków.
+
+Takie porównanie przeprowadzono w kolejnym etapie.
+
+---
+
+## 8. Końcowe porównanie trzech modeli
+
+### 8.1. Cel eksperymentu
+
+Ostatni etap badań eksperymentalnych polegał na bezpośrednim porównaniu trzech modeli:
+
+1. CNN Baseline – model bazowy bez treningu adversarialnego.
+2. FGSM Defense – model wytrenowany z wykorzystaniem przykładów FGSM.
+3. PGD Defense – model wytrenowany z wykorzystaniem przykładów PGD.
+
+Wszystkie modele oceniono na tym samym zbiorze testowym CIFAR-10.
+
+Wykorzystano identyczne konfiguracje ataków FGSM i PGD, aby zapewnić porównywalność wyników.
+
+### 8.2. Konfiguracja końcowej ewaluacji
+
+Zastosowano następujące parametry:
+
+| Parametr | Wartość |
+|---|---|
+| Zbiór testowy | CIFAR-10 |
+| Liczba obrazów testowych | 10 000 |
+| Modele | Baseline, FGSM Defense, PGD Defense |
+| Ataki | FGSM, PGD |
+| Epsilon | 0.01, 0.02, 0.04, 0.08 |
+| Liczba kroków PGD | 10 |
+| Alpha dla PGD | Epsilon / 4 |
+| Random start dla PGD | True |
+
+Łącznie przeprowadzono 24 konfiguracje eksperymentalne: trzy modele, dwa rodzaje ataków oraz cztery wartości epsilon.
+
+Wyniki zapisano w:
+
+`results/metrics/defense_comparison.csv`
+
+### 8.3. Dokładność na czystych danych
+
+W końcowej ewaluacji uzyskano następujące wartości dokładności na oryginalnych obrazach testowych:
+
+| Model | Clean Accuracy |
+|---|---:|
+| CNN Baseline | 78,19% |
+| FGSM Defense | 73,20% |
+| PGD Defense | 72,28% |
+
+W porównaniu z modelem bazowym:
+
+- FGSM Defense osiągnął spadek dokładności o 4,99 punktu procentowego.
+- PGD Defense osiągnął spadek dokładności o 5,91 punktu procentowego.
+
+Wyniki wskazują na kompromis pomiędzy dokładnością klasyfikacji na czystych danych a odpornością na przykłady adversarialne.
+
+### 8.4. Porównanie odporności na FGSM
+
+| Epsilon | Baseline | FGSM Defense | PGD Defense |
+|---:|---:|---:|---:|
+| 0,01 | 13,04% | 56,17% | 55,49% |
+| 0,02 | 3,95% | 41,48% | 40,61% |
+| 0,04 | 1,05% | 21,42% | 20,72% |
+| 0,08 | 0,36% | 5,64% | 5,15% |
+
+Wyniki przedstawiają Robust Accuracy na zbiorze testowym.
+
+### 8.5. Porównanie odporności na PGD
+
+| Epsilon | Baseline | FGSM Defense | PGD Defense |
+|---:|---:|---:|---:|
+| 0,01 | 3,88% | 54,53% | 53,89% |
+| 0,02 | 0,04% | 35,58% | 35,36% |
+| 0,04 | 0,00% | 10,09% | 10,11% |
+| 0,08 | 0,00% | 0,36% | 0,23% |
+
+Wyniki przedstawiają Robust Accuracy na zbiorze testowym.
+
+### 8.6. Analiza porównawcza
+
+Wyniki końcowej ewaluacji wskazują, że obie zastosowane metody treningu adversarialnego znacząco zwiększyły odporność modelu w porównaniu z modelem bazowym.
+
+Dla epsilon = 0,01:
+
+- Baseline uzyskał 13,04% odporności na FGSM oraz 3,88% na PGD.
+- FGSM Defense uzyskał 56,17% odporności na FGSM oraz 54,53% na PGD.
+- PGD Defense uzyskał 55,49% odporności na FGSM oraz 53,89% na PGD.
+
+Przy silniejszych perturbacjach odporność wszystkich modeli spadała.
+
+W przypadku epsilon = 0,08 odporność na PGD wyniosła:
+
+- Baseline – 0,00%.
+- FGSM Defense – 0,36%.
+- PGD Defense – 0,23%.
+
+W przeprowadzonym eksperymencie FGSM Defense uzyskał nieznacznie lepsze wyniki niż PGD Defense dla większości badanych konfiguracji.
+
+Nie zaobserwowano zatem przewagi PGD Adversarial Training nad FGSM Adversarial Training w zastosowanej konfiguracji treningowej.
+
+Wynik ten pokazuje, że zastosowanie bardziej złożonego ataku podczas treningu nie musi automatycznie prowadzić do uzyskania lepszego modelu obronnego.
+
+### 8.7. Wizualizacja końcowych wyników
+
+Do przedstawienia rezultatów wykorzystano pięć wykresów.
+
+**Odporność na atak FGSM**
+
+`results/figures/final_fgsm_comparison.png`
+
+![Porównanie odporności modeli na FGSM](../results/figures/final_fgsm_comparison.png)
+
+**Odporność na atak PGD**
+
+`results/figures/final_pgd_comparison.png`
+
+![Porównanie odporności modeli na PGD](../results/figures/final_pgd_comparison.png)
+
+**Dokładność na czystych danych**
+
+`results/figures/final_clean_accuracy.png`
+
+**Attack Success Rate dla FGSM**
+
+`results/figures/final_fgsm_asr.png`
+
+**Attack Success Rate dla PGD**
+
+`results/figures/final_pgd_asr.png`
+
+Podsumowanie wyników modeli zapisano również w:
+
+`results/metrics/final_model_summary.csv`
+
+### 8.8. Wnioski z końcowego porównania
+
+Przeprowadzone porównanie wykazało, że trening adversarialny znacząco poprawił odporność sieci CNN na badane ataki.
+
+Największą poprawę zaobserwowano w porównaniu z modelem bazowym przy epsilon = 0,01.
+
+Jednocześnie obie metody obrony wiązały się ze spadkiem dokładności na czystych obrazach.
+
+W badanej konfiguracji FGSM Defense osiągnął nieznacznie lepsze wyniki niż PGD Defense. Różnice pomiędzy tymi dwoma modelami były jednak niewielkie.
+
+Przy największej badanej perturbacji, epsilon = 0,08, wszystkie modele obronne również wykazywały znaczną podatność na atak.
+
+Oznacza to, że zastosowane metody zwiększają odporność, ale nie eliminują całkowicie zagrożenia ze strony przykładów adversarialnych.
+
+---
+
+## 9. Ograniczenia przeprowadzonych eksperymentów
+
+Uzyskane wyniki należy interpretować z uwzględnieniem następujących ograniczeń:
+
+1. Badania przeprowadzono z wykorzystaniem jednego zbioru danych – CIFAR-10.
+2. Wykorzystano jedną architekturę sieci CNN.
+3. Trening modeli obronnych przeprowadzono przez 15 epok.
+4. W treningu adversarialnym zastosowano stałą wartość epsilon równą 0,01.
+5. W końcowej ewaluacji PGD wykorzystano 10 kroków ataku oraz alpha = epsilon / 4.
+6. Nie przeprowadzono porównania wielu niezależnych uruchomień treningu z różnymi ziarnami losowości.
+7. Nie badano wszystkich możliwych konfiguracji parametrów ataków i metod obrony.
+
+Z tego względu uzyskane wyniki opisują skuteczność zastosowanych implementacji i konfiguracji eksperymentalnych. Nie stanowią dowodu, że jedna metoda obrony jest ogólnie lepsza od drugiej we wszystkich możliwych warunkach.
+
+---
+
+## 10. Końcowe podsumowanie badań
+
+W ramach projektu przygotowano i wytrenowano własną konwolucyjną sieć neuronową CNN, a następnie zbadano jej odporność na dwa rodzaje ataków adversarialnych: FGSM i PGD.
+
+Model bazowy osiągnął dokładność testową 78,19%.
+
+Przeprowadzone ataki wykazały wysoką podatność modelu na niewielkie perturbacje. Przy epsilon = 0,01 odporność modelu bazowego wyniosła 13,04% dla FGSM oraz 3,88% dla PGD w końcowej ewaluacji porównawczej.
+
+Następnie zastosowano dwie metody obrony:
+
+- FGSM Adversarial Training.
+- PGD Adversarial Training.
+
+Obie metody znacząco poprawiły odporność modelu na badane ataki.
+
+W końcowym porównaniu FGSM Defense osiągnął 56,17% odporności na FGSM i 54,53% na PGD przy epsilon = 0,01. PGD Defense osiągnął odpowiednio 55,49% i 53,89%.
+
+W zastosowanej konfiguracji FGSM Adversarial Training uzyskał nieznacznie lepsze wyniki niż PGD Adversarial Training.
+
+Badania wykazały również, że zwiększanie siły perturbacji powoduje spadek skuteczności wszystkich modeli, w tym modeli poddanych treningowi adversarialnemu.
+
+Ostatecznie eksperymenty potwierdziły, że trening adversarialny może znacząco zwiększyć odporność sieci neuronowej na przykłady adversarialne, jednak skuteczność obrony zależy od parametrów treningu, zastosowanego ataku oraz siły perturbacji.
+
+---
+
+## 11. Wykaz najważniejszych plików wynikowych
+
+### Modele
+
+| Plik | Opis |
+|---|---|
+| `cnn_baseline_validated.pth` | Model bazowy |
+| `cnn_fgsm_adversarial.pth` | Model po FGSM Adversarial Training |
+| `cnn_pgd_adversarial.pth` | Model po PGD Adversarial Training |
+
+Lokalizacja: `results/models/`
+
+### Wyniki eksperymentów
+
+| Plik | Zawartość |
+|---|---|
+| `classification_report.csv` | Metryki klasyfikacji modelu bazowego |
+| `fgsm_results.csv` | Wyniki ataku FGSM |
+| `pgd_results.csv` | Wyniki ataku PGD |
+| `defense_comparison.csv` | Końcowe porównanie trzech modeli |
+| `final_model_summary.csv` | Podsumowanie metryk modeli |
+| `fgsm_adversarial_training_history.json` | Historia treningu FGSM |
+| `pgd_adversarial_training_history.json` | Historia treningu PGD |
+
+Lokalizacja: `results/metrics/`
+
+### Wykresy
+
+| Plik | Zawartość |
+|---|---|
+| `confusion_matrix_baseline.png` | Macierz pomyłek modelu bazowego |
+| `fgsm_analysis.png` | Analiza ataku FGSM |
+| `pgd_analysis.png` | Analiza ataku PGD |
+| `final_fgsm_comparison.png` | Porównanie odporności na FGSM |
+| `final_pgd_comparison.png` | Porównanie odporności na PGD |
+| `final_clean_accuracy.png` | Porównanie dokładności na czystych danych |
+| `final_fgsm_asr.png` | Attack Success Rate dla FGSM |
+| `final_pgd_asr.png` | Attack Success Rate dla PGD |
+
+Lokalizacja: `results/figures/`
