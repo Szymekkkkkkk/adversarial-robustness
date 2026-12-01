@@ -1,4 +1,3 @@
-
 import torch
 import torch.nn as nn
 import torch.optim as optim
@@ -9,6 +8,7 @@ from pathlib import Path
 
 from src.models.cnn import CNN
 from src.utils.data_loader import get_data_loaders
+from src.utils.reproducibility import DEFAULT_SEED, set_seed
 
 
 # Wybór urządzenia
@@ -24,6 +24,7 @@ else:
 BATCH_SIZE = 128
 EPOCHS = 15
 LEARNING_RATE = 0.001
+SEED = DEFAULT_SEED
 
 
 def evaluate(model, loader, criterion):
@@ -44,14 +45,17 @@ def evaluate(model, loader, criterion):
             outputs = model(images)
             loss = criterion(outputs, labels)
 
-            running_loss += loss.item()
+            # CrossEntropyLoss domyślnie zwraca średnią stratę batcha.
+            # Mnożymy ją przez liczbę próbek, aby uwzględnić też
+            # ewentualnie mniejszy ostatni batch.
+            running_loss += loss.item() * labels.size(0)
 
             _, predicted = torch.max(outputs, 1)
 
             total += labels.size(0)
             correct += (predicted == labels).sum().item()
 
-    average_loss = running_loss / len(loader)
+    average_loss = running_loss / total
     accuracy = 100 * correct / total
 
     return average_loss, accuracy
@@ -59,11 +63,16 @@ def evaluate(model, loader, criterion):
 
 def train():
 
+    # Ustaw seed przed utworzeniem DataLoadera i inicjalizacją modelu.
+    set_seed(SEED)
+
     train_loader, val_loader, test_loader = get_data_loaders(
-        batch_size=BATCH_SIZE
+        batch_size=BATCH_SIZE,
+        seed=SEED
     )
 
     print("Urządzenie:", device)
+    print("Seed:", SEED)
     print("Próbki treningowe:", len(train_loader.dataset))
     print("Próbki walidacyjne:", len(val_loader.dataset))
     print("Próbki testowe:", len(test_loader.dataset))
@@ -119,14 +128,16 @@ def train():
 
             optimizer.step()
 
-            running_loss += loss.item()
+            # Ważenie straty rozmiarem batcha zapewnia poprawną
+            # średnią również wtedy, gdy ostatni batch jest mniejszy.
+            running_loss += loss.item() * labels.size(0)
 
             _, predicted = torch.max(outputs, 1)
 
             total += labels.size(0)
             correct += (predicted == labels).sum().item()
 
-        train_loss = running_loss / len(train_loader)
+        train_loss = running_loss / total
         train_accuracy = 100 * correct / total
 
         val_loss, val_accuracy = evaluate(
@@ -176,6 +187,7 @@ def train():
     )
 
     final_results = {
+        "seed": SEED,
         "best_validation_accuracy": best_val_accuracy,
         "test_loss": test_loss,
         "test_accuracy": test_accuracy
@@ -184,9 +196,10 @@ def train():
     with open(metrics_dir / "final_test_results.json", "w") as file:
         json.dump(final_results, file, indent=4)
 
-    print("\nNajlepsza walidacja:", f"{best_val_accuracy:.2f}%")
+    print("\\nNajlepsza walidacja:", f"{best_val_accuracy:.2f}%")
     print("Końcowa Test Accuracy:", f"{test_accuracy:.2f}%")
-    print("\nTrening zakończony!")
+    print("Seed zapisany w wynikach:", SEED)
+    print("\\nTrening zakończony!")
     print("Najlepszy model zapisany.")
     print("Historia treningu zapisana.")
     print("Wyniki testowe zapisane.")

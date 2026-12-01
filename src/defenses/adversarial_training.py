@@ -1,4 +1,3 @@
-
 import json
 import torch
 import torch.nn as nn
@@ -9,6 +8,7 @@ from pathlib import Path
 from src.models.cnn import CNN
 from src.utils.data_loader import get_data_loaders
 from src.attacks.fgsm import fgsm_attack
+from src.utils.reproducibility import DEFAULT_SEED, set_seed
 
 
 # ==========================================
@@ -19,6 +19,7 @@ EPOCHS = 15
 BATCH_SIZE = 128
 LEARNING_RATE = 0.001
 EPSILON = 0.01
+SEED = DEFAULT_SEED
 
 MEAN = [0.4914, 0.4822, 0.4465]
 STD = [0.2470, 0.2435, 0.2616]
@@ -103,7 +104,6 @@ def validate_model(model, val_loader, criterion):
 
     clean_accuracy = 100 * correct_clean / total
     robust_accuracy = 100 * correct_adversarial / total
-
     average_loss = total_loss / total
 
     return average_loss, clean_accuracy, robust_accuracy
@@ -115,6 +115,9 @@ def validate_model(model, val_loader, criterion):
 
 def train_adversarial():
 
+    # Ustaw seed przed utworzeniem loaderów i modelu.
+    set_seed(SEED)
+
     project_dir = Path(__file__).resolve().parents[2]
 
     print("====================================")
@@ -122,6 +125,7 @@ def train_adversarial():
     print("====================================")
 
     print("Urządzenie:", device)
+    print("Seed:", SEED)
     print("Epoki:", EPOCHS)
     print("Batch size:", BATCH_SIZE)
     print("Learning rate:", LEARNING_RATE)
@@ -129,7 +133,8 @@ def train_adversarial():
 
     # Dane
     train_loader, val_loader, _ = get_data_loaders(
-        batch_size=BATCH_SIZE
+        batch_size=BATCH_SIZE,
+        seed=SEED
     )
 
     # Model
@@ -177,8 +182,8 @@ def train_adversarial():
             images = images.to(device)
             labels = labels.to(device)
 
-            # Generowanie przykładów adversarialnych
-            # Tryb eval zapobiega aktualizacji statystyk BN
+            # Generowanie przykładów adversarialnych.
+            # Tryb eval zapobiega aktualizacji statystyk BN.
             model.eval()
 
             adversarial_images = fgsm_attack(
@@ -214,7 +219,6 @@ def train_adversarial():
             total += labels.size(0)
 
         train_loss = running_loss / total
-
         train_accuracy = 100 * correct / total
 
         # Walidacja
@@ -237,6 +241,7 @@ def train_adversarial():
 
         history.append({
             "epoch": epoch + 1,
+            "seed": SEED,
             "train_loss": train_loss,
             "train_accuracy": train_accuracy,
             "val_loss": val_loss,
@@ -273,6 +278,7 @@ def train_adversarial():
         f"{best_val_robust_accuracy:.2f}%"
     )
 
+    print("Seed:", SEED)
     print("Model zapisany:", model_path)
     print("Historia zapisana:", history_path)
 

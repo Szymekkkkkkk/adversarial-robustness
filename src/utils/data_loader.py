@@ -1,4 +1,3 @@
-
 import torch
 import torchvision
 import torchvision.transforms as transforms
@@ -6,8 +5,21 @@ import torchvision.transforms as transforms
 from torch.utils.data import DataLoader, random_split
 from pathlib import Path
 
+from src.utils.reproducibility import DEFAULT_SEED, make_generator
 
-def get_data_loaders(batch_size=128):
+
+def get_data_loaders(batch_size=128, seed=DEFAULT_SEED):
+    """Create reproducible CIFAR-10 train, validation and test loaders.
+
+    Args:
+        batch_size: Number of images in each batch.
+        seed: Seed controlling the train/validation split and train shuffling.
+    """
+    if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size < 1:
+        raise ValueError("batch_size musi być dodatnią liczbą całkowitą.")
+
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+        raise ValueError("seed musi być nieujemną liczbą całkowitą.")
 
     project_dir = Path(__file__).resolve().parents[2]
     data_dir = project_dir / "data"
@@ -34,19 +46,24 @@ def get_data_loaders(batch_size=128):
         transform=transform
     )
 
-    # Podział treningu na train i validation
-    generator = torch.Generator().manual_seed(42)
+    # Osobny generator zapewnia powtarzalny podział train/validation.
+    split_generator = make_generator(seed)
 
     train_dataset, val_dataset = random_split(
         full_train_dataset,
         [45000, 5000],
-        generator=generator
+        generator=split_generator
     )
+
+    # Osobny generator kontroluje losową kolejność próbek w kolejnych epokach.
+    # Jego stan jest zużywany stopniowo przez DataLoader.
+    train_generator = make_generator(seed + 1)
 
     train_loader = DataLoader(
         train_dataset,
         batch_size=batch_size,
         shuffle=True,
+        generator=train_generator,
         num_workers=0
     )
 

@@ -45,6 +45,9 @@ Podstawowe parametry treningu:
 | Optymalizator | Adam |
 | Funkcja straty | CrossEntropyLoss |
 | Urządzenie obliczeniowe | Apple MPS |
+| Ziarno losowości (seed) | 42 |
+
+Podział danych na zbiory treningowy, walidacyjny i testowy wykonywany jest z ustalonym ziarnem losowości 42. Ziarno ustawiane jest również przed inicjalizacją modelu i rozpoczęciem treningu, aby ograniczyć wpływ losowości na przebieg eksperymentu.
 
 Do wyboru najlepszego modelu wykorzystano dokładność na zbiorze walidacyjnym. Końcową ocenę przeprowadzono na niezależnym zbiorze testowym.
 
@@ -313,6 +316,8 @@ Przy epsilon = 0,02 model praktycznie całkowicie utracił zdolność poprawnej 
 
 Przy epsilon = 0,04 oraz epsilon = 0,08 skuteczność ataku osiągnęła 100%.
 
+Wynik baseline PGD dla epsilon = 0,01 w tym wstępnym eksperymencie wyniósł 3,84%. W rozdziale 8 przedstawiono wynik 3,88% uzyskany w osobnym, końcowym przebiegu porównawczym trzech modeli. Są to wyniki z dwóch odrębnych uruchomień ewaluacji, dlatego nie należy traktować ich jako jednej tabeli ani bezpośrednio mieszać.
+
 W przeprowadzonych eksperymentach PGD osiągnął niższą dokładność klasyfikacji niż FGSM dla wszystkich niezerowych wartości epsilon.
 
 Wyniki wskazują, że iteracyjny charakter PGD pozwala skuteczniej generować obrazy adversarialne niż jednorazowa perturbacja FGSM.
@@ -355,12 +360,15 @@ Model trenowano przez 15 epok z wykorzystaniem następujących parametrów:
 | Learning rate | 0.001 |
 | Epsilon | 0.01 |
 | Zbiór danych | CIFAR-10 |
+| Ziarno losowości (seed) | 42 |
 
 Podczas generowania przykładów adversarialnych model przełączano w tryb ewaluacyjny, aby zapobiec aktualizacji statystyk Batch Normalization. Następnie model wracał do trybu treningowego w celu aktualizacji wag.
 
+Wartość `Val Loss` w tym treningu jest obliczana dla przykładów walidacyjnych po zastosowaniu ataku FGSM. Nie jest to strata obliczona na czystych obrazach. Dokładność na czystych obrazach i odporność na FGSM są raportowane osobno.
+
 ### 6.3. Wyniki treningu
 
-Najlepsza odporność walidacyjna wyniosła 56,62%.
+Najlepsza odporność walidacyjna wyniosła 56,62%. W trakcie treningu model był oceniany na zbiorze walidacyjnym, a checkpoint z najlepszą uzyskaną odpornością walidacyjną był zapisywany jako model końcowy. Zbiór testowy nie służył do wyboru checkpointu.
 
 Model zapisano w:
 
@@ -421,14 +429,17 @@ Trening przeprowadzono z wykorzystaniem następujących parametrów:
 | Liczba kroków PGD | 10 |
 | Random start | True |
 | Zbiór danych | CIFAR-10 |
+| Ziarno losowości (seed) | 42 |
 
 Do generowania przykładów adversarialnych wykorzystano własną implementację ataku PGD.
 
 Podczas generowania perturbacji model znajdował się w trybie ewaluacyjnym. Po wygenerowaniu przykładów przełączano go z powrotem w tryb treningowy.
 
+Wartość `Val Loss` jest obliczana na przykładach walidacyjnych zmodyfikowanych atakiem PGD. Nie należy utożsamiać jej ze stratą na czystych obrazach. Czysta dokładność walidacyjna (`Val Clean Accuracy`) oraz odporność walidacyjna (`Val Robust Accuracy`) są raportowane jako osobne metryki.
+
 ### 7.3. Wyniki treningu
 
-Trening zakończono po 15 epokach.
+Trening zakończono po 15 epokach. Po każdej epoce oceniano model na zbiorze walidacyjnym. Do pliku modelu zapisywano checkpoint osiągający najlepszą odporność walidacyjną, a nie automatycznie wagi z ostatniej epoki. Zbiór testowy pozostawał oddzielony od procesu wyboru checkpointu.
 
 Uzyskano następujące wyniki:
 
@@ -696,3 +707,56 @@ Lokalizacja: `results/metrics/`
 | `final_pgd_asr.png` | Attack Success Rate dla PGD |
 
 Lokalizacja: `results/figures/`
+
+---
+
+## 12. Reprodukowalność i sposób walidacji treningu
+
+### 12.1. Ustalanie ziarna losowości
+
+W projekcie wprowadzono wspólną konfigurację ziarna losowości. W aktualnej konfiguracji eksperymentów wykorzystywana jest wartość `SEED = 42`, pobierana z modułu `src/utils/reproducibility.py`.
+
+Funkcja `set_seed(SEED)` jest wywoływana przed przygotowaniem danych i inicjalizacją modelu. Dzięki temu ograniczany jest wpływ losowości związanej między innymi z inicjalizacją wag oraz losowym przebiegiem treningu. Wartość ziarna jest również uwzględniana w wynikach eksperymentów, aby można było odtworzyć zastosowaną konfigurację.
+
+W przypadku podziału CIFAR-10 na zbiory treningowy i walidacyjny przekazanie ziarna do funkcji `get_data_loaders` pozwala zachować ten sam podział danych przy kolejnych uruchomieniach z tą samą konfiguracją.
+
+W treningu PGD zastosowano dodatkowo osobne generatory losowe dla losowego startu ataku: generator treningowy korzysta z ziarna `SEED + 2`, a generator walidacyjny z ziarna `SEED + 3`. Rozdzielenie generatorów pozwala niezależnie kontrolować losowość wykorzystywaną podczas generowania przykładów treningowych i walidacyjnych.
+
+Ustalenie ziarna nie oznacza gwarancji identycznych wyników bit po bicie na każdym urządzeniu i w każdym środowisku obliczeniowym. Operacje wykonywane na akceleratorze Apple MPS mogą podlegać ograniczeniom deterministyczności.
+
+### 12.2. Rozdzielenie zbiorów treningowego, walidacyjnego i testowego
+
+W eksperymentach zachowano rozdzielenie trzech części zbioru CIFAR-10:
+
+- **Train (45 000 obrazów)** – wykorzystywany do aktualizacji wag sieci.
+- **Validation (5 000 obrazów)** – wykorzystywany do monitorowania jakości modelu i wyboru najlepszego checkpointu.
+- **Test (10 000 obrazów)** – wykorzystywany do końcowej oceny wybranego modelu.
+
+Wyniki walidacyjne służą do podejmowania decyzji w trakcie treningu, natomiast wyniki testowe są raportowane po zakończeniu procesu uczenia. Takie rozdzielenie ogranicza ryzyko dopasowania modelu do zbioru testowego.
+
+### 12.3. Sposób obliczania średniej straty
+
+Średnia strata dla treningu, walidacji i testowania jest obliczana z uwzględnieniem liczby próbek w każdym batchu. Ponieważ funkcja `CrossEntropyLoss` zwraca domyślnie średnią stratę dla bieżącego batcha, wartość ta jest mnożona przez liczbę obrazów w batchu. Następnie suma ważonych strat jest dzielona przez łączną liczbę przetworzonych próbek:
+
+\[
+L_{avg} = \frac{\sum_{i=1}^{B} L_i \cdot n_i}{\sum_{i=1}^{B} n_i}
+\]
+
+gdzie `L_i` oznacza średnią stratę batcha, a `n_i` liczbę próbek w tym batchu. Takie obliczenie prawidłowo uwzględnia również ostatni batch, który może być mniejszy od pozostałych.
+
+### 12.4. Kryterium wyboru checkpointów
+
+### 12.4. Kryterium wyboru checkpointów
+
+W treningu modelu bazowego checkpoint wybierany jest na podstawie najlepszej dokładności klasyfikacji na zbiorze walidacyjnym (`Validation Accuracy`).
+
+W przypadku modeli adversarialnych kryterium wyboru stanowi najlepsza odporność walidacyjna (`Validation Robust Accuracy`) uzyskana podczas treningu z zastosowaniem odpowiedniej metody obrony.
+
+Oznacza to, że wynik zapisany jako najlepszy wynik walidacyjny może pochodzić z wcześniejszej epoki, a nie z ostatniej epoki treningu. Przykładowo dla PGD Adversarial Training najlepsza odporność walidacyjna wyniosła 54,48%, natomiast odporność w ostatniej epoce wyniosła 54,38%.
+
+### 12.5. Interpretacja wyników i ograniczenia reprodukowalności
+
+Zastosowanie ustalonego ziarna poprawia możliwość odtworzenia konfiguracji eksperymentu, ale w ramach przedstawionych badań nie wykonano serii niezależnych treningów dla wielu różnych ziaren. Z tego powodu wyniki należy traktować jako rezultaty konkretnych uruchomień i konfiguracji, a nie jako średnie statystyczne z wielu powtórzeń.
+
+Wyniki uzyskane podczas testów API z ograniczoną liczbą próbek, na przykład 128 lub 1000 obrazów, są eksperymentami wykonywanymi na podzbiorze danych testowych. Nie należy utożsamiać ich bezpośrednio z wynikami końcowej ewaluacji przeprowadzonej na pełnym zbiorze testowym obejmującym 10 000 obrazów.
+

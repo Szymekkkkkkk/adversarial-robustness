@@ -1,4 +1,3 @@
-
 import torch
 import torch.nn.functional as F
 
@@ -12,7 +11,8 @@ def pgd_attack(
     steps,
     mean,
     std,
-    random_start=True
+    random_start=True,
+    generator=None
 ):
     """
     Untargeted PGD attack.
@@ -21,6 +21,7 @@ def pgd_attack(
     alpha - wielkość pojedynczego kroku
     steps - liczba iteracji
     random_start - losowy punkt początkowy
+    generator - opcjonalny generator PyTorch (najlepiej CPU) do kontroli losowości
     """
 
     original_images = images.clone().detach()
@@ -46,11 +47,21 @@ def pgd_attack(
     lower_bound = (0.0 - mean_tensor) / std_tensor
     upper_bound = (1.0 - mean_tensor) / std_tensor
 
-    # Losowy punkt początkowy
+    # Losowy punkt początkowy.
+    # Losowanie na CPU pozwala używać jednego kontrolowanego generatora
+    # również wtedy, gdy model działa na Apple MPS lub CUDA.
     if random_start:
-        delta = torch.empty_like(original_images).uniform_(
-            -1.0, 1.0
-        ) * epsilon_tensor
+        random_delta = torch.empty(
+            original_images.shape,
+            dtype=original_images.dtype,
+            device="cpu"
+        ).uniform_(
+            -1.0,
+            1.0,
+            generator=generator
+        ).to(original_images.device)
+
+        delta = random_delta * epsilon_tensor
 
         adversarial_images = original_images + delta
 

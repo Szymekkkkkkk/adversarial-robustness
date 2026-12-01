@@ -1,4 +1,3 @@
-
 import json
 import torch
 import torch.nn as nn
@@ -9,6 +8,11 @@ from pathlib import Path
 from src.models.cnn import CNN
 from src.utils.data_loader import get_data_loaders
 from src.attacks.pgd import pgd_attack
+from src.utils.reproducibility import (
+    DEFAULT_SEED,
+    make_generator,
+    set_seed
+)
 
 
 # ==========================================
@@ -22,6 +26,7 @@ LEARNING_RATE = 0.001
 EPSILON = 0.01
 ALPHA = 0.0025
 PGD_STEPS = 10
+SEED = DEFAULT_SEED
 
 MEAN = [0.4914, 0.4822, 0.4465]
 STD = [0.2470, 0.2435, 0.2616]
@@ -72,7 +77,9 @@ def validate_model(model, val_loader, criterion):
             alpha=ALPHA,
             steps=PGD_STEPS,
             mean=MEAN,
-            std=STD
+            std=STD,
+            random_start=True,
+            generator=validation_pgd_generator
         )
 
         # Ocena obrazów adversarialnych
@@ -109,11 +116,24 @@ def validate_model(model, val_loader, criterion):
     return average_loss, clean_accuracy, robust_accuracy
 
 
+# Generator walidacyjny jest inicjalizowany przy rozpoczęciu treningu.
+# Stały seed daje powtarzalną sekwencję losowych startów w kolejnych walidacjach.
+validation_pgd_generator = None
+
+
 # ==========================================
 # PGD ADVERSARIAL TRAINING
 # ==========================================
 
 def train_pgd_adversarial():
+
+    global validation_pgd_generator
+
+    # Ustaw seed przed utworzeniem loaderów, generatorów i modelu.
+    set_seed(SEED)
+
+    training_pgd_generator = make_generator(SEED + 2)
+    validation_pgd_generator = make_generator(SEED + 3)
 
     project_dir = Path(__file__).resolve().parents[2]
 
@@ -122,6 +142,7 @@ def train_pgd_adversarial():
     print("====================================")
 
     print("Urządzenie:", device)
+    print("Seed:", SEED)
     print("Epoki:", EPOCHS)
     print("Batch size:", BATCH_SIZE)
     print("Learning rate:", LEARNING_RATE)
@@ -131,7 +152,8 @@ def train_pgd_adversarial():
 
     # Dane
     train_loader, val_loader, _ = get_data_loaders(
-        batch_size=BATCH_SIZE
+        batch_size=BATCH_SIZE,
+        seed=SEED
     )
 
     # Model
@@ -180,8 +202,8 @@ def train_pgd_adversarial():
             images = images.to(device)
             labels = labels.to(device)
 
-            # Generowanie przykładów PGD
-            # Model w eval podczas generowania ataku
+            # Generowanie przykładów PGD.
+            # Model w eval podczas generowania ataku.
             model.eval()
 
             adversarial_images = pgd_attack(
@@ -192,7 +214,9 @@ def train_pgd_adversarial():
                 alpha=ALPHA,
                 steps=PGD_STEPS,
                 mean=MEAN,
-                std=STD
+                std=STD,
+                random_start=True,
+                generator=training_pgd_generator
             )
 
             # Właściwy trening
@@ -247,6 +271,7 @@ def train_pgd_adversarial():
 
         history.append({
             "epoch": epoch + 1,
+            "seed": SEED,
             "train_loss": train_loss,
             "train_adversarial_accuracy": train_accuracy,
             "val_loss": val_loss,
@@ -284,10 +309,6 @@ def train_pgd_adversarial():
             ensure_ascii=False
         )
 
-    # ======================================
-    # PODSUMOWANIE
-    # ======================================
-
     print("\n====================================")
     print("PGD TRENING ZAKOŃCZONY")
     print("====================================")
@@ -297,6 +318,7 @@ def train_pgd_adversarial():
         f"{best_val_robust_accuracy:.2f}%"
     )
 
+    print("Seed:", SEED)
     print("Model zapisany:", model_path)
     print("Historia zapisana:", history_path)
 
