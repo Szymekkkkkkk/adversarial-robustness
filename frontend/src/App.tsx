@@ -162,6 +162,13 @@ type ChartPoint = {
   pgd: number;
 };
 
+type TrainingChartPoint = {
+  epoch: number;
+  train: number;
+  validation: number;
+  clean?: number;
+};
+
 const API_BASE_URL = "http://127.0.0.1:8000";
 
 const modelPresentation: Record<
@@ -472,12 +479,6 @@ function ModelsPage({ metrics }: { metrics: MetricsResponse }) {
     .filter((row) => row.model === selected.model)
     .sort((a, b) => a.attack.localeCompare(b.attack) || a.epsilon - b.epsilon);
 
-  const comparisonData = metrics.models.map((model) => ({
-    model: model.model === "Baseline" ? "Baseline" : model.model.replace(" Defense", ""),
-    clean: model.clean_accuracy,
-    robust: model.avg_robust_accuracy,
-  }));
-
   return (
     <>
       <PageHeader eyebrow="Model Registry" title="Models" description="Przegląd modeli CNN wytrenowanych i ocenionych w projekcie Adversarial Robustness." />
@@ -568,7 +569,6 @@ function EvaluationPage({ metrics }: { metrics: MetricsResponse }) {
     .filter((row) => row.attack === attack)
     .sort((a, b) => a.epsilon - b.epsilon || a.model.localeCompare(b.model));
   const epsilons = [...new Set(rows.map((row) => row.epsilon))].sort((a, b) => a - b);
-  const modelNames = ["Baseline", "FGSM Defense", "PGD Defense"];
   const chartData = epsilons.map((epsilon) => {
     const at = (model: string) => rows.find((row) => row.model === model && Math.abs(row.epsilon - epsilon) < 1e-8);
     return {
@@ -823,22 +823,32 @@ function DefenseTrainingPage() {
   }, []);
 
   const selectedHistory = history?.histories[selectedModel];
-  const chartData = useMemo(() => {
+  const chartData = useMemo<TrainingChartPoint[]>(() => {
     if (!selectedHistory) return [];
+
     if (selectedModel === "baseline") {
       const baseline = selectedHistory as BaselineTrainingHistory;
       return baseline.train_loss.map((trainLoss, index) => ({
         epoch: index + 1,
-        train: chartMetric === "loss" ? trainLoss : baseline.train_accuracy[index],
-        validation: chartMetric === "loss" ? baseline.val_loss[index] : baseline.val_accuracy[index],
+        train: chartMetric === "loss"
+          ? trainLoss
+          : baseline.train_accuracy[index] ?? 0,
+        validation: chartMetric === "loss"
+          ? baseline.val_loss[index] ?? 0
+          : baseline.val_accuracy[index] ?? 0,
       }));
     }
+
     const adversarial = selectedHistory as AdversarialTrainingEpoch[];
     return adversarial.map((row) => ({
       epoch: row.epoch,
-      train: chartMetric === "loss" ? row.train_loss : (selectedModel === "fgsm" ? row.train_accuracy : row.train_adversarial_accuracy),
+      train: chartMetric === "loss"
+        ? row.train_loss
+        : (selectedModel === "fgsm"
+            ? row.train_accuracy ?? 0
+            : row.train_adversarial_accuracy ?? 0),
       validation: chartMetric === "loss" ? row.val_loss : row.val_robust_accuracy,
-      clean: chartMetric === "accuracy" ? row.val_clean_accuracy : undefined,
+      ...(chartMetric === "accuracy" ? { clean: row.val_clean_accuracy } : {}),
     }));
   }, [selectedHistory, selectedModel, chartMetric]);
 
@@ -964,8 +974,6 @@ function ExperimentsPage() {
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const loadExperiments = async () => {
-    setLoading(true);
-    setError(null);
     try {
       const response = await fetch(`${API_BASE_URL}/api/experiments`);
       const data = await response.json();
@@ -978,7 +986,32 @@ function ExperimentsPage() {
     }
   };
 
-  useEffect(() => { void loadExperiments(); }, []);
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchExperiments = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/experiments`);
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (${response.status})`);
+        }
+        if (!cancelled) {
+          setRecords((data as ExperimentsResponse).experiments);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Nie udało się pobrać historii eksperymentów.");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void fetchExperiments();
+    return () => { cancelled = true; };
+  }, []);
 
   const toggleSelected = (id: number) => {
     setSelectedIds((current) => current.includes(id)
@@ -1025,7 +1058,7 @@ function ExperimentsPage() {
       <section className="mb-5 overflow-hidden rounded-xl border border-white/[0.07] bg-[#101722]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] p-5">
           <div><h2 className="font-semibold text-white">Experiment history</h2><p className="mt-1 text-xs text-slate-500">Wybierz maksymalnie dwa rekordy, aby porównać robust accuracy.</p></div>
-          <button onClick={() => void loadExperiments()} disabled={loading} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/[0.04] disabled:opacity-50"><RefreshCw size={14} className={loading ? "animate-spin" : ""} />Refresh</button>
+          <button onClick={() => { setLoading(true); setError(null); void loadExperiments(); }} disabled={loading} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/[0.04] disabled:opacity-50"><RefreshCw size={14} className={loading ? "animate-spin" : ""} />Refresh</button>
         </div>
         {error && <div className="m-5 rounded-lg border border-rose-400/20 bg-rose-400/5 p-3 text-sm text-rose-300">{error}</div>}
         {loading ? <div className="p-8 text-center text-sm text-slate-500">Loading experiment history...</div> : records.length === 0 ? (
@@ -1059,6 +1092,20 @@ type SettingsResponse = {
   experiments_database: { path: string; exists: boolean };
 };
 
+function StatusRow({ label, available, detail }: { label: string; available: boolean; detail: string }) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-white/[0.05] py-3 last:border-0">
+      <div>
+        <p className="text-sm text-slate-200">{label}</p>
+        <p className="mt-1 break-all text-xs text-slate-500">{detail}</p>
+      </div>
+      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium ${available ? "bg-emerald-400/10 text-emerald-300" : "bg-rose-400/10 text-rose-300"}`}>
+        {available ? "Available" : "Missing"}
+      </span>
+    </div>
+  );
+}
+
 function SettingsPage() {
   const [settings, setSettings] = useState<SettingsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -1066,8 +1113,6 @@ function SettingsPage() {
   const [lastChecked, setLastChecked] = useState<Date | null>(null);
 
   const loadSettings = async () => {
-    setLoading(true);
-    setError(null);
     try {
       const response = await fetch(`${API_BASE_URL}/api/settings`);
       if (!response.ok) throw new Error(`Settings request failed (${response.status})`);
@@ -1082,20 +1127,38 @@ function SettingsPage() {
     }
   };
 
-  useEffect(() => { void loadSettings(); }, []);
+  useEffect(() => {
+    let cancelled = false;
 
-  const StatusRow = ({ label, available, detail }: { label: string; available: boolean; detail: string }) => (
-    <div className="flex items-start justify-between gap-4 border-b border-white/[0.05] py-3 last:border-0">
-      <div><p className="text-sm text-slate-200">{label}</p><p className="mt-1 break-all text-xs text-slate-500">{detail}</p></div>
-      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-medium ${available ? "bg-emerald-400/10 text-emerald-300" : "bg-rose-400/10 text-rose-300"}`}>{available ? "Available" : "Missing"}</span>
-    </div>
-  );
+    const fetchSettings = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/settings`);
+        if (!response.ok) throw new Error(`Settings request failed (${response.status})`);
+        const data: SettingsResponse = await response.json();
+        if (data.status !== "success") throw new Error("API returned an unsuccessful settings response");
+        if (!cancelled) {
+          setSettings(data);
+          setLastChecked(new Date());
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Could not load application settings");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void fetchSettings();
+    return () => { cancelled = true; };
+  }, []);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-cyan-400">SYSTEM CONFIGURATION</p><h1 className="mt-2 text-2xl font-semibold text-white">Settings</h1><p className="mt-2 text-sm text-slate-400">Informacje o backendzie, środowisku obliczeniowym i zasobach projektu.</p></div>
-        <button onClick={() => void loadSettings()} disabled={loading} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/[0.04] disabled:opacity-50"><RefreshCw size={14} className={loading ? "animate-spin" : ""}/>Refresh status</button>
+        <button onClick={() => { setLoading(true); setError(null); void loadSettings(); }} disabled={loading} className="flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-slate-300 hover:bg-white/[0.04] disabled:opacity-50"><RefreshCw size={14} className={loading ? "animate-spin" : ""}/>Refresh status</button>
       </div>
       {error && <div className="rounded-xl border border-rose-400/20 bg-rose-400/5 p-4 text-sm text-rose-300">{error}. Sprawdź, czy backend został uruchomiony z plikiem main_experiments.py po dodaniu endpointu Settings.</div>}
       {loading && !settings ? <div className="rounded-xl border border-white/[0.07] bg-[#101722] p-6 text-sm text-slate-400">Loading system information...</div> : settings && <>

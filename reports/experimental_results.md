@@ -746,8 +746,6 @@ gdzie `L_i` oznacza średnią stratę batcha, a `n_i` liczbę próbek w tym batc
 
 ### 12.4. Kryterium wyboru checkpointów
 
-### 12.4. Kryterium wyboru checkpointów
-
 W treningu modelu bazowego checkpoint wybierany jest na podstawie najlepszej dokładności klasyfikacji na zbiorze walidacyjnym (`Validation Accuracy`).
 
 W przypadku modeli adversarialnych kryterium wyboru stanowi najlepsza odporność walidacyjna (`Validation Robust Accuracy`) uzyskana podczas treningu z zastosowaniem odpowiedniej metody obrony.
