@@ -1,9 +1,26 @@
 
+# Deep Learning
 torch
 torchvision
+
+# Data Processing
 numpy
 pandas
+
+# Visualization
 matplotlib
-scikit-learn
-jupyter
 seaborn
+
+# Machine Learning
+scikit-learn
+
+# Backend API
+fastapi
+uvicorn
+pydantic
+
+# Image Processing
+Pillow
+
+# Notebooks
+jupyter
