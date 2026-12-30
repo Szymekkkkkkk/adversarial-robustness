@@ -1,26 +1,31 @@
+# Minimalne wersje: notatnik powstał na torch 2.8.0 i torchvision 0.23.0.
+# Zestaw w nawiasach został sprawdzony na Linuksie (CPU, Python 3.13).
 
 # Deep Learning
-torch
-torchvision
+torch>=2.8          # (2.16.0)
+torchvision>=0.23   # (0.29.2)
 
 # Data Processing
-numpy
-pandas
+numpy               # (2.6.0)
+pandas              # (3.1.2)
 
 # Visualization
-matplotlib
-seaborn
+matplotlib          # (3.11.2)
+seaborn             # (0.13.2)
 
 # Machine Learning
-scikit-learn
+scikit-learn        # (1.10.0)
 
 # Backend API
-fastapi
-uvicorn
-pydantic
+fastapi             # (0.170.3)
+uvicorn             # (0.58.0)
+pydantic>=2         # (2.14.4)
 
 # Image Processing
-Pillow
+Pillow              # (13.0.0)
 
 # Notebooks
 jupyter
+
+# Tests
+pytest              # (9.2.0)

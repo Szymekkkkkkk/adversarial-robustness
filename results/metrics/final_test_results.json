@@ -1,0 +1,7 @@
+{
+    "seed": 42,
+    "best_validation_accuracy": 79.18,
+    "best_validation_accuracy_source": "reports/experimental_results.md",
+    "test_loss": 0.7621288301467896,
+    "test_accuracy": 78.19
+}

@@ -14,6 +14,8 @@ Projekt obejmuje następujące etapy:
 6. Porównanie odporności modelu bazowego i modeli obronnych.
 7. Analizę wyników oraz sformułowanie wniosków.
 
+Wyniki ataków w tym raporcie przeliczono 30.12.2026 z zapisanych wag modeli (CPU, PyTorch 2.16). Od pierwszych obliczeń na Apple MPS różnią się o najwyżej kilka setnych punktu procentowego.
+
 Wszystkie wyniki eksperymentów zapisywane są w katalogu `results/metrics/`, natomiast wykresy i wizualizacje w katalogu `results/figures/`.
 
 ---
@@ -221,9 +223,9 @@ W wyniku przeprowadzonych badań uzyskano następujące rezultaty:
 |---:|---:|---:|---:|
 | 0,00 | 78,19% | 78,19% | 0,00% |
 | 0,01 | 78,19% | 13,04% | 83,32% |
-| 0,02 | 78,19% | 3,30% | 95,78% |
-| 0,04 | 78,19% | 1,05% | 98,66% |
-| 0,08 | 78,19% | 0,36% | 99,55% |
+| 0,02 | 78,19% | 3,25% | 95,84% |
+| 0,04 | 78,19% | 1,00% | 98,72% |
+| 0,08 | 78,19% | 0,35% | 99,57% |
 
 Wyniki zapisano w pliku:
 
@@ -237,11 +239,11 @@ Już przy wartości epsilon równej 0,01 dokładność klasyfikacji spadła z 78
 
 Jednocześnie Attack Success Rate osiągnął wartość 83,32%.
 
-Przy zwiększeniu epsilon do 0,02 dokładność modelu spadła do 3,30%, a skuteczność ataku wzrosła do 95,78%.
+Przy zwiększeniu epsilon do 0,02 dokładność modelu spadła do 3,25%, a skuteczność ataku wzrosła do 95,84%.
 
-Dla wartości epsilon równej 0,04 uzyskano dokładność 1,05% oraz ASR na poziomie 98,66%.
+Dla wartości epsilon równej 0,04 uzyskano dokładność 1,00% oraz ASR na poziomie 98,72%.
 
-Najsilniejszy badany wariant, epsilon równy 0,08, doprowadził do spadku dokładności klasyfikacji do 0,36%. Attack Success Rate wyniósł wówczas 99,55%.
+Najsilniejszy badany wariant, epsilon równy 0,08, doprowadził do spadku dokładności klasyfikacji do 0,35%. Attack Success Rate wyniósł wówczas 99,57%.
 
 Wyniki pokazują wyraźną zależność pomiędzy wielkością perturbacji a skutecznością ataku.
 
@@ -297,7 +299,7 @@ Zastosowano następujące parametry:
 | Epsilon | Robust Accuracy | ASR |
 |---:|---:|---:|
 | 0,00 | 78,19% | 0,00% |
-| 0,01 | 3,84% | 95,09% |
+| 0,01 | 3,92% | 94,99% |
 | 0,02 | 0,04% | 99,95% |
 | 0,04 | 0,00% | 100,00% |
 | 0,08 | 0,00% | 100,00% |
@@ -310,13 +312,13 @@ Wyniki zapisano w pliku:
 
 Eksperyment wykazał bardzo wysoką podatność badanego modelu CNN na atak PGD.
 
-Już przy epsilon = 0,01 dokładność klasyfikacji spadła z 78,19% do 3,84%.
+Już przy epsilon = 0,01 dokładność klasyfikacji spadła z 78,19% do 3,92%.
 
 Przy epsilon = 0,02 model praktycznie całkowicie utracił zdolność poprawnej klasyfikacji zmodyfikowanych obrazów.
 
 Przy epsilon = 0,04 oraz epsilon = 0,08 skuteczność ataku osiągnęła 100%.
 
-Wynik baseline PGD dla epsilon = 0,01 w tym wstępnym eksperymencie wyniósł 3,84%. W rozdziale 8 przedstawiono wynik 3,88% uzyskany w osobnym, końcowym przebiegu porównawczym trzech modeli. Są to wyniki z dwóch odrębnych uruchomień ewaluacji, dlatego nie należy traktować ich jako jednej tabeli ani bezpośrednio mieszać.
+Obie ewaluacje (ta i końcowe porównanie w rozdziale 8) używają tego samego seeda losowego startu, dlatego podają ten sam wynik: 3,92%.
 
 W przeprowadzonych eksperymentach PGD osiągnął niższą dokładność klasyfikacji niż FGSM dla wszystkich niezerowych wartości epsilon.
 
@@ -380,21 +382,21 @@ Historia treningu:
 
 ### 6.4. Wstępne porównanie z modelem bazowym
 
-W ramach wcześniejszej ewaluacji uzyskano następujące wyniki:
+Na zbiorze testowym uzyskano następujące wyniki:
 
 | Metryka | Baseline | FGSM Defense |
 |---|---:|---:|
 | Clean Accuracy | 78,19% | 73,20% |
 | FGSM (0,01) | 13,04% | 56,17% |
-| PGD (0,01) | 3,84% | 54,49% |
+| PGD (0,01) | 3,92% | 54,53% |
 
-Wartości te pochodzą z wcześniejszego porównania modeli. W końcowym porównaniu wszystkich trzech modeli wykorzystano osobny, wspólny przebieg ewaluacji, którego wyniki przedstawiono w rozdziale 8.
+Pełne porównanie wszystkich trzech modeli przedstawiono w rozdziale 8.
 
 ### 6.5. Wnioski
 
 Zastosowanie FGSM Adversarial Training znacząco poprawiło odporność modelu na badane ataki adversarialne.
 
-Odporność na FGSM przy epsilon = 0,01 wzrosła z 13,04% do 56,17% w ramach wcześniejszego porównania.
+Odporność na FGSM przy epsilon = 0,01 wzrosła z 13,04% do 56,17%.
 
 Zaobserwowano jednocześnie spadek dokładności klasyfikacji na czystych obrazach z 78,19% do 73,20%.
 
@@ -537,9 +539,9 @@ Wyniki wskazują na kompromis pomiędzy dokładnością klasyfikacji na czystych
 | Epsilon | Baseline | FGSM Defense | PGD Defense |
 |---:|---:|---:|---:|
 | 0,01 | 13,04% | 56,17% | 55,49% |
-| 0,02 | 3,95% | 41,48% | 40,61% |
-| 0,04 | 1,05% | 21,42% | 20,72% |
-| 0,08 | 0,36% | 5,64% | 5,15% |
+| 0,02 | 3,25% | 41,48% | 40,61% |
+| 0,04 | 1,00% | 21,42% | 20,72% |
+| 0,08 | 0,35% | 5,65% | 5,15% |
 
 Wyniki przedstawiają Robust Accuracy na zbiorze testowym.
 
@@ -547,10 +549,10 @@ Wyniki przedstawiają Robust Accuracy na zbiorze testowym.
 
 | Epsilon | Baseline | FGSM Defense | PGD Defense |
 |---:|---:|---:|---:|
-| 0,01 | 3,88% | 54,53% | 53,89% |
-| 0,02 | 0,04% | 35,58% | 35,36% |
-| 0,04 | 0,00% | 10,09% | 10,11% |
-| 0,08 | 0,00% | 0,36% | 0,23% |
+| 0,01 | 3,92% | 54,53% | 53,91% |
+| 0,02 | 0,04% | 35,53% | 35,41% |
+| 0,04 | 0,00% | 10,03% | 10,07% |
+| 0,08 | 0,00% | 0,34% | 0,23% |
 
 Wyniki przedstawiają Robust Accuracy na zbiorze testowym.
 
@@ -560,16 +562,16 @@ Wyniki końcowej ewaluacji wskazują, że obie zastosowane metody treningu adver
 
 Dla epsilon = 0,01:
 
-- Baseline uzyskał 13,04% odporności na FGSM oraz 3,88% na PGD.
+- Baseline uzyskał 13,04% odporności na FGSM oraz 3,92% na PGD.
 - FGSM Defense uzyskał 56,17% odporności na FGSM oraz 54,53% na PGD.
-- PGD Defense uzyskał 55,49% odporności na FGSM oraz 53,89% na PGD.
+- PGD Defense uzyskał 55,49% odporności na FGSM oraz 53,91% na PGD.
 
 Przy silniejszych perturbacjach odporność wszystkich modeli spadała.
 
 W przypadku epsilon = 0,08 odporność na PGD wyniosła:
 
 - Baseline – 0,00%.
-- FGSM Defense – 0,36%.
+- FGSM Defense – 0,34%.
 - PGD Defense – 0,23%.
 
 W przeprowadzonym eksperymencie FGSM Defense uzyskał nieznacznie lepsze wyniki niż PGD Defense dla większości badanych konfiguracji.
@@ -618,7 +620,7 @@ Największą poprawę zaobserwowano w porównaniu z modelem bazowym przy epsilon
 
 Jednocześnie obie metody obrony wiązały się ze spadkiem dokładności na czystych obrazach.
 
-W badanej konfiguracji FGSM Defense osiągnął nieznacznie lepsze wyniki niż PGD Defense. Różnice pomiędzy tymi dwoma modelami były jednak niewielkie.
+W tym pojedynczym treningu FGSM Defense osiągnął nieznacznie lepsze wyniki niż PGD Defense. Powtórzenia z rozdziału 13 pokazują, że średnio nieco odporniejszy na PGD jest PGD Defense.
 
 Przy największej badanej perturbacji, epsilon = 0,08, wszystkie modele obronne również wykazywały znaczną podatność na atak.
 
@@ -635,7 +637,7 @@ Uzyskane wyniki należy interpretować z uwzględnieniem następujących ogranic
 3. Trening modeli obronnych przeprowadzono przez 15 epok.
 4. W treningu adversarialnym zastosowano stałą wartość epsilon równą 0,01.
 5. W końcowej ewaluacji PGD wykorzystano 10 kroków ataku oraz alpha = epsilon / 4.
-6. Nie przeprowadzono porównania wielu niezależnych uruchomień treningu z różnymi ziarnami losowości.
+6. Główne porównanie opiera się na jednym treningu każdego modelu. Powtórzenia dla trzech ziaren losowości opisano w rozdziale 13.
 7. Nie badano wszystkich możliwych konfiguracji parametrów ataków i metod obrony.
 
 Z tego względu uzyskane wyniki opisują skuteczność zastosowanych implementacji i konfiguracji eksperymentalnych. Nie stanowią dowodu, że jedna metoda obrony jest ogólnie lepsza od drugiej we wszystkich możliwych warunkach.
@@ -648,7 +650,7 @@ W ramach projektu przygotowano i wytrenowano własną konwolucyjną sieć neuron
 
 Model bazowy osiągnął dokładność testową 78,19%.
 
-Przeprowadzone ataki wykazały wysoką podatność modelu na niewielkie perturbacje. Przy epsilon = 0,01 odporność modelu bazowego wyniosła 13,04% dla FGSM oraz 3,88% dla PGD w końcowej ewaluacji porównawczej.
+Przeprowadzone ataki wykazały wysoką podatność modelu na niewielkie perturbacje. Przy epsilon = 0,01 odporność modelu bazowego wyniosła 13,04% dla FGSM oraz 3,92% dla PGD w końcowej ewaluacji porównawczej.
 
 Następnie zastosowano dwie metody obrony:
 
@@ -657,9 +659,9 @@ Następnie zastosowano dwie metody obrony:
 
 Obie metody znacząco poprawiły odporność modelu na badane ataki.
 
-W końcowym porównaniu FGSM Defense osiągnął 56,17% odporności na FGSM i 54,53% na PGD przy epsilon = 0,01. PGD Defense osiągnął odpowiednio 55,49% i 53,89%.
+W końcowym porównaniu FGSM Defense osiągnął 56,17% odporności na FGSM i 54,53% na PGD przy epsilon = 0,01. PGD Defense osiągnął odpowiednio 55,49% i 53,91%.
 
-W zastosowanej konfiguracji FGSM Adversarial Training uzyskał nieznacznie lepsze wyniki niż PGD Adversarial Training.
+W pojedynczym treningu FGSM Adversarial Training wypadł nieznacznie lepiej, ale średnio z trzech ziaren losowości nieco odporniejszy na PGD jest PGD Adversarial Training (rozdział 13).
 
 Badania wykazały również, że zwiększanie siły perturbacji powoduje spadek skuteczności wszystkich modeli, w tym modeli poddanych treningowi adversarialnemu.
 
@@ -754,7 +756,19 @@ Oznacza to, że wynik zapisany jako najlepszy wynik walidacyjny może pochodzić
 
 ### 12.5. Interpretacja wyników i ograniczenia reprodukowalności
 
-Zastosowanie ustalonego ziarna poprawia możliwość odtworzenia konfiguracji eksperymentu, ale w ramach przedstawionych badań nie wykonano serii niezależnych treningów dla wielu różnych ziaren. Z tego powodu wyniki należy traktować jako rezultaty konkretnych uruchomień i konfiguracji, a nie jako średnie statystyczne z wielu powtórzeń.
+Zastosowanie ustalonego ziarna poprawia możliwość odtworzenia konfiguracji eksperymentu, ale wyniki w rozdziałach 2–8 pochodzą z jednego treningu każdego modelu. Należy je traktować jako rezultaty konkretnych uruchomień i konfiguracji, a nie jako średnie statystyczne z wielu powtórzeń.
 
 Wyniki uzyskane podczas testów API z ograniczoną liczbą próbek, na przykład 128 lub 1000 obrazów, są eksperymentami wykonywanymi na podzbiorze danych testowych. Nie należy utożsamiać ich bezpośrednio z wynikami końcowej ewaluacji przeprowadzonej na pełnym zbiorze testowym obejmującym 10 000 obrazów.
 
+---
+
+## 13. Powtórzenia i dobór metaparametrów
+
+Badania uzupełniające opisano w całości w `reports/sprawozdanie.md` (rozdziały 5.4 i 6). Wyniki zapisano w:
+
+| Plik w `results/metrics/` | Zawartość |
+|---|---|
+| `multi_seed_runs.csv`, `multi_seed_summary.csv` | Trzy modele wytrenowane dla ziaren 42, 43 i 44 |
+| `grid_search_summary.csv`, `grid_search/` | 18 konfiguracji, 3-krotna walidacja krzyżowa |
+| `epsilon_study_validation.csv` | Trening obronny z epsilon 0,01; 0,02; 0,04 |
+| `studies/` | Pełne wyniki i historie pojedynczych treningów |

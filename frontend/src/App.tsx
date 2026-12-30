@@ -50,6 +50,7 @@ type AttackRunResponse = {
   alpha: number | null;
   steps: number | null;
   random_start: boolean | null;
+  seed: number;
   samples_evaluated: number;
   clean_accuracy: number;
   robust_accuracy: number;
@@ -656,9 +657,17 @@ function AttacksLabPage() {
   const [alpha, setAlpha] = useState("0.0025");
   const [steps, setSteps] = useState("10");
   const [randomStart, setRandomStart] = useState(true);
+  const [seed, setSeed] = useState("42");
   const [result, setResult] = useState<AttackRunResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Domyślna alpha = epsilon / 4, tak jak w ewaluacji modeli. Bez tego atak
+  // z dużym epsilon i małą alpha nie dociera do granicy perturbacji.
+  const changeEpsilon = (value: string) => {
+    setEpsilon(value);
+    if (Number(value) > 0) setAlpha(String(Number((Number(value) / 4).toFixed(6))));
+  };
 
   const runAttack = async () => {
     setLoading(true);
@@ -673,6 +682,7 @@ function AttacksLabPage() {
           attack,
           epsilon: Number(epsilon),
           sample_count: Number(sampleCount),
+          seed: Number(seed),
           ...(attack === "PGD" ? {
             alpha: Number(alpha),
             steps: Number(steps),
@@ -682,7 +692,10 @@ function AttacksLabPage() {
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(typeof data.detail === "string" ? data.detail : `Attack failed (${response.status})`);
+        const detail = Array.isArray(data.detail)
+          ? data.detail.map((item: { msg?: string }) => item.msg).filter(Boolean).join("; ")
+          : data.detail;
+        throw new Error(typeof detail === "string" && detail ? detail : `Attack failed (${response.status})`);
       }
       setResult(data as AttackRunResponse);
     } catch (err) {
@@ -695,7 +708,10 @@ function AttacksLabPage() {
   const inputClass = "mt-2 w-full rounded-lg border border-white/10 bg-[#0b121d] px-3 py-3 text-sm text-white outline-none focus:border-cyan-400";
   const validEpsilon = Number.isFinite(Number(epsilon)) && Number(epsilon) > 0 && Number(epsilon) <= 0.08;
   const validSamples = Number.isInteger(Number(sampleCount)) && Number(sampleCount) >= 1 && Number(sampleCount) <= 10000;
-  const validPgd = attack !== "PGD" || (Number.isFinite(Number(alpha)) && Number(alpha) > 0 && Number.isInteger(Number(steps)) && Number(steps) >= 1 && Number(steps) <= 100);
+  const validSeed = seed !== "" && Number.isInteger(Number(seed)) && Number(seed) >= 0 && Number(seed) <= 4294967295;
+  const validAlpha = Number(alpha) > 0 && Number(alpha) <= Number(epsilon);
+  const validSteps = Number.isInteger(Number(steps)) && Number(steps) >= 1 && Number(steps) <= 50;
+  const validPgd = attack !== "PGD" || (validAlpha && validSteps);
 
   return (
     <>
@@ -722,7 +738,7 @@ function AttacksLabPage() {
               </div>
             </div>
             <div><label className="text-xs font-medium text-slate-400">Epsilon (ε)</label>
-              <input className={inputClass} type="number" min="0.001" max="0.08" step="0.001" value={epsilon} onChange={(e) => setEpsilon(e.target.value)} />
+              <input className={inputClass} type="number" min="0.001" max="0.08" step="0.001" value={epsilon} onChange={(e) => changeEpsilon(e.target.value)} />
               <p className="mt-1 text-[11px] text-slate-600">Maksymalna siła perturbacji (0.08).</p>
             </div>
             <div><label className="text-xs font-medium text-slate-400">Sample count</label>
@@ -735,12 +751,13 @@ function AttacksLabPage() {
               <p className="mt-1 text-[11px] text-slate-600">CIFAR-10 zawiera 10 000 obrazów w zbiorze testowym. Większa liczba próbek wydłuża czas ataku.</p>
             </div>
             {attack === "PGD" && <>
-              <div><label className="text-xs font-medium text-slate-400">Alpha (α)</label><input className={inputClass} type="number" min="0.0001" step="0.0001" value={alpha} onChange={(e) => setAlpha(e.target.value)} /></div>
-              <div><label className="text-xs font-medium text-slate-400">Iterations (steps)</label><input className={inputClass} type="number" min="1" max="100" step="1" value={steps} onChange={(e) => setSteps(e.target.value)} /></div>
+              <div><label className="text-xs font-medium text-slate-400">Alpha (α)</label><input className={inputClass} type="number" min="0.0001" step="0.0001" value={alpha} onChange={(e) => setAlpha(e.target.value)} /><p className={`mt-1 text-[11px] ${validAlpha ? "text-slate-600" : "text-rose-300"}`}>Domyślnie ε / 4. Alpha nie może być większa niż epsilon.</p></div>
+              <div><label className="text-xs font-medium text-slate-400">Iterations (steps)</label><input className={inputClass} type="number" min="1" max="50" step="1" value={steps} onChange={(e) => setSteps(e.target.value)} /><p className={`mt-1 text-[11px] ${validSteps ? "text-slate-600" : "text-rose-300"}`}>Od 1 do 50 kroków.</p></div>
               <label className="flex cursor-pointer items-center gap-3 text-sm text-slate-300"><input type="checkbox" checked={randomStart} onChange={(e) => setRandomStart(e.target.checked)} className="h-4 w-4 accent-cyan-400" />Random start</label>
+              <div><label className="text-xs font-medium text-slate-400">Seed</label><input className={inputClass} type="number" min="0" step="1" value={seed} onChange={(e) => setSeed(e.target.value)} /><p className="mt-1 text-[11px] text-slate-600">Ziarno losowego startu PGD.</p></div>
             </>}
             {error && <div className="rounded-lg border border-rose-400/20 bg-rose-400/5 p-3 text-sm text-rose-300">{error}</div>}
-            <button onClick={runAttack} disabled={loading || !validEpsilon || !validSamples || !validPgd} className="flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-3 text-sm font-semibold text-[#06111b] transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50">
+            <button onClick={runAttack} disabled={loading || !validEpsilon || !validSamples || !validPgd || !validSeed} className="flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-3 text-sm font-semibold text-[#06111b] transition hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50">
               {loading ? <><Activity size={17} className="animate-spin" />Running attack...</> : <><Zap size={17} />Execute attack</>}
             </button>
             <p className="text-center text-[10px] text-slate-600">Inference device is selected automatically by backend · CIFAR-10</p>
@@ -767,6 +784,10 @@ function AttacksLabPage() {
                 <div><p className="text-slate-500">Samples evaluated</p><p className="mt-1 text-slate-200">{result.samples_evaluated}</p></div>
                 <div><p className="text-slate-500">Device</p><p className="mt-1 text-slate-200">{result.device}</p></div>
                 <div><p className="text-slate-500">Successful attacks</p><p className="mt-1 text-slate-200">{result.successful_attacks}</p></div>
+                {result.attack === "PGD" && <>
+                  <div><p className="text-slate-500">Alpha / steps</p><p className="mt-1 text-slate-200">{result.alpha} / {result.steps}</p></div>
+                  <div><p className="text-slate-500">Seed</p><p className="mt-1 text-slate-200">{result.seed}</p></div>
+                </>}
               </div>
             </div>
             <div><h3 className="mb-3 text-sm font-semibold text-white">Adversarial example</h3>

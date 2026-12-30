@@ -64,6 +64,7 @@ adversarial-robustness/
 │   │   └── pgd_adversarial_training.py
 │   │
 │   ├── evaluation/
+│   ├── experiments/
 │   ├── models/
 │   │   └── cnn.py
 │   ├── utils/
@@ -88,6 +89,7 @@ adversarial-robustness/
 ├── reports/
 │   └── experimental_results.md
 │
+├── tests/
 ├── requirements.txt
 └── README.md
 ```
@@ -157,8 +159,8 @@ Końcowe porównanie obejmuje trzy modele, dwa rodzaje ataków i cztery wartośc
 
 | Model | Clean Accuracy | Średnia Robust Accuracy | Średni ASR |
 |---|---:|---:|---:|
-| Baseline | 78,19% | 2,71% | 96,54% |
-| FGSM Defense | 73,20% | 28,16% | 61,53% |
+| Baseline | 78,19% | 2,70% | 96,55% |
+| FGSM Defense | 73,20% | 28,14% | 61,55% |
 | PGD Defense | 72,28% | 27,70% | 61,68% |
 
 Średnie Robust Accuracy i ASR obliczono na podstawie ośmiu konfiguracji: dwóch ataków i czterech wartości epsilon.
@@ -168,28 +170,34 @@ Końcowe porównanie obejmuje trzy modele, dwa rodzaje ataków i cztery wartośc
 | Epsilon | Baseline | FGSM Defense | PGD Defense |
 |---|---:|---:|---:|
 | 0,01 | 13,04% | 56,17% | 55,49% |
-| 0,02 | 3,95% | 41,48% | 40,61% |
-| 0,04 | 1,05% | 21,42% | 20,72% |
-| 0,08 | 0,36% | 5,64% | 5,15% |
+| 0,02 | 3,25% | 41,48% | 40,61% |
+| 0,04 | 1,00% | 21,42% | 20,72% |
+| 0,08 | 0,35% | 5,65% | 5,15% |
 
 ### Odporność na PGD
 
 | Epsilon | Baseline | FGSM Defense | PGD Defense |
 |---|---:|---:|---:|
-| 0,01 | 3,88% | 54,53% | 53,89% |
-| 0,02 | 0,04% | 35,58% | 35,36% |
-| 0,04 | 0,00% | 10,09% | 10,11% |
-| 0,08 | 0,00% | 0,36% | 0,23% |
+| 0,01 | 3,92% | 54,53% | 53,91% |
+| 0,02 | 0,04% | 35,53% | 35,41% |
+| 0,04 | 0,00% | 10,03% | 10,07% |
+| 0,08 | 0,00% | 0,34% | 0,23% |
 
 ### Wnioski
 
 Obie metody Adversarial Training znacząco zwiększyły odporność modelu na badane ataki.
 
-FGSM Defense uzyskał nieznacznie lepsze wyniki od PGD Defense w większości badanych konfiguracji. Jednocześnie oba modele obronne osiągnęły niższą dokładność na czystych danych niż model bazowy.
+W pojedynczym treningu FGSM Defense wypadł nieznacznie lepiej od PGD Defense w większości konfiguracji. Po powtórzeniu treningów dla trzech seedów to PGD Defense jest średnio nieco odporniejszy na PGD (o 0,8–1,8 punktu procentowego dla epsilon 0,01–0,04), a FGSM Defense dokładniejszy na czystych danych (o około 1 punkt procentowy). Oba modele obronne osiągnęły niższą dokładność na czystych danych niż model bazowy.
 
 Wyniki pokazują kompromis pomiędzy dokładnością klasyfikacji na czystych danych a odpornością na perturbacje adversarialne.
 
-Szczegółowy opis metodologii, konfiguracji i wyników znajduje się w pliku `reports/experimental_results.md`.
+### Dobór metaparametrów i powtórzenia
+
+- **Grid search z 3-krotną walidacją krzyżową** (18 konfiguracji, 54 treningi): najlepsza jest konfiguracja learning rate 0,001, dropout 0,3, batch size 64. Użyta w projekcie różni się tylko batch size (128). Po pełnym treningu na 3 seedach różnica wynosi około 0,7 punktu procentowego.
+- **Epsilon w treningu obronnym** (0,01; 0,02; 0,04): większy epsilon chroni przed silniejszymi atakami, ale obniża dokładność na czystych danych, z około 73% do 51–54%.
+- **Trzy seedy:** średnie i odchylenia są w `results/metrics/multi_seed_summary.csv`.
+
+Pełne sprawozdanie: `reports/sprawozdanie.md`. Szczegółowy opis metodologii, konfiguracji i wyników znajduje się w pliku `reports/experimental_results.md`.
 
 ## 8. Aplikacja webowa
 
@@ -228,8 +236,8 @@ Wyniki uruchamianych eksperymentów mogą być zapisywane w bazie SQLite wraz z 
 - Python 3.
 - Node.js i npm.
 - Zainstalowane zależności Python i frontendowe.
-- Zbiór danych CIFAR-10.
-- Dostępne pliki wytrenowanych modeli.
+- Zbiór danych CIFAR-10 (około 170 MB, pobiera się sam przy pierwszym użyciu do katalogu `data/`).
+- Pliki wytrenowanych modeli (są w repozytorium, w `results/models/`).
 
 ### Backend
 
@@ -270,6 +278,35 @@ Aplikacja frontendowa będzie dostępna pod adresem:
 
 `http://localhost:5173`
 
+### Trening i ewaluacja
+
+Polecenia uruchamiaj z głównego katalogu projektu, w podanej formie `python -m`:
+
+```bash
+# treningi (nadpisują wagi w results/models/)
+python -m src.train
+python -m src.defenses.adversarial_training
+python -m src.defenses.pgd_adversarial_training
+
+# ewaluacja zapisanych modeli, wykresy i pliki w results/metrics/
+python -m src.evaluation.evaluate_baseline
+python -m src.evaluation.evaluate_fgsm
+python -m src.evaluation.evaluate_pgd
+python -m src.evaluation.evaluate_defense
+python -m src.evaluation.final_comparison
+
+# dobór metaparametrów i powtórzenia
+python -m src.experiments.grid_search
+python -m src.experiments.train_study --method pgd --epsilon 0.01 --seed 43
+python -m src.experiments.summarize
+```
+
+### Testy
+
+```bash
+pytest
+```
+
 ### Kontrola frontendu
 
 ```bash
@@ -295,12 +332,14 @@ Należy pamiętać, że ustalenie seeda nie gwarantuje identycznych wyników bit
 
 - Badania przeprowadzono na jednym zbiorze danych — CIFAR-10.
 - Wykorzystano jedną architekturę CNN.
-- Trening modeli trwał 15 epok.
+- Trening modeli trwał 15 epok, a w grid search 10 epok.
 - Zastosowano ograniczony zestaw konfiguracji ataków.
-- Nie wykonano wielu niezależnych treningów dla różnych ziaren losowości.
+- Powtórzenia wykonano tylko dla trzech ziaren losowości, a badanie epsilon dla jednego.
 - Metody obrony nie eliminują całkowicie podatności na silniejsze perturbacje.
 
 ## 12. Autorstwo i charakter projektu
+
+**Autorzy:** Szymon Kaletka, Radosław Podgórski
 
 Projekt realizowany jest w ramach pracy akademickiej i ma charakter badawczo-programistyczny.
 
