@@ -1,9 +1,10 @@
-
 .venv/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+.pytest_cache/
 .DS_Store
+node_modules/
 
 data/
-results/metrics/
+results/models/studies/

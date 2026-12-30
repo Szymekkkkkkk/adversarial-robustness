@@ -8,6 +8,7 @@ from pathlib import Path
 from src.models.cnn import CNN
 from src.utils.data_loader import get_data_loaders
 from src.attacks.pgd import pgd_attack
+from src.utils.reproducibility import make_generator
 
 
 # Wybór urządzenia
@@ -66,6 +67,9 @@ def evaluate_pgd():
 
         alpha = epsilon / 4
 
+        # Ten sam seed co w evaluate_defense.py, aby wyniki były zgodne.
+        generator = make_generator()
+
         correct_clean = 0
         correct_adversarial = 0
         attack_success = 0
@@ -95,7 +99,8 @@ def evaluate_pgd():
                 steps=STEPS,
                 mean=mean,
                 std=std,
-                random_start=True
+                random_start=True,
+                generator=generator
             )
 
             # Ocena zmodyfikowanych obrazów

@@ -1,11 +1,10 @@
-
 import torch
 import torch.nn as nn
 
 
 class CNN(nn.Module):
 
-    def __init__(self, num_classes=10):
+    def __init__(self, num_classes=10, dropout=0.3):
         super(CNN, self).__init__()
 
         # Pierwszy blok konwolucyjny
@@ -37,7 +36,7 @@ class CNN(nn.Module):
             nn.Flatten(),
             nn.Linear(128 * 4 * 4, 256),
             nn.ReLU(),
-            nn.Dropout(0.3),
+            nn.Dropout(dropout),
             nn.Linear(256, num_classes)
         )
 

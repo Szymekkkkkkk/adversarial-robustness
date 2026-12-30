@@ -11,6 +11,8 @@ from src.utils.reproducibility import DEFAULT_SEED, make_generator
 def get_data_loaders(batch_size=128, seed=DEFAULT_SEED):
     """Create reproducible CIFAR-10 train, validation and test loaders.
 
+    Zbiór jest pobierany automatycznie do katalogu data/, jeśli go tam nie ma.
+
     Args:
         batch_size: Number of images in each batch.
         seed: Seed controlling the train/validation split and train shuffling.
@@ -35,14 +37,14 @@ def get_data_loaders(batch_size=128, seed=DEFAULT_SEED):
     full_train_dataset = torchvision.datasets.CIFAR10(
         root=str(data_dir),
         train=True,
-        download=False,
+        download=True,
         transform=transform
     )
 
     test_dataset = torchvision.datasets.CIFAR10(
         root=str(data_dir),
         train=False,
-        download=False,
+        download=True,
         transform=transform
     )
 

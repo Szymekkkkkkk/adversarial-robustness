@@ -196,10 +196,10 @@ def train():
     with open(metrics_dir / "final_test_results.json", "w") as file:
         json.dump(final_results, file, indent=4)
 
-    print("\\nNajlepsza walidacja:", f"{best_val_accuracy:.2f}%")
+    print("\nNajlepsza walidacja:", f"{best_val_accuracy:.2f}%")
     print("Końcowa Test Accuracy:", f"{test_accuracy:.2f}%")
     print("Seed zapisany w wynikach:", SEED)
-    print("\\nTrening zakończony!")
+    print("\nTrening zakończony!")
     print("Najlepszy model zapisany.")
     print("Historia treningu zapisana.")
     print("Wyniki testowe zapisane.")
