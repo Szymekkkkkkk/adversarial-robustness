@@ -80,6 +80,20 @@ def tensor_to_data_url(image_tensor):
     return f"data:image/png;base64,{encoded}"
 
 
+def select_example(clean_predictions, adversarial_predictions, labels):
+    """Wybierz z partii próbkę do pokazania i zwróć (priorytet, indeks).
+
+    Priorytet 2: atak oszukał model, 1: model był poprawny i oparł się
+    atakowi, 0: model mylił się już na czystym obrazie.
+    """
+    clean_correct = clean_predictions.eq(labels)
+    fooled = clean_correct & adversarial_predictions.ne(labels)
+    priorities = clean_correct.int() + fooled.int()
+    priority = int(priorities.max().item())
+    index = int(priorities.eq(priority).nonzero()[0].item())
+    return priority, index
+
+
 def run_attack(request):
     model = load_model(request.model)
     test_loader = get_test_loader()
@@ -96,6 +110,7 @@ def run_attack(request):
     successful_attacks = 0
     processed = 0
     example = None
+    example_priority = -1
     # Każde uruchomienie PGD otrzymuje własny generator oparty na seedzie żądania.
     pgd_generator = make_generator(request.seed)
     start_time = time.perf_counter()
@@ -149,8 +164,12 @@ def run_attack(request):
             clean_mask & adversarial_predictions.ne(labels)
         ).sum().item()
 
-        if example is None and images.shape[0] > 0:
-            index = 0
+        priority, index = select_example(
+            clean_predictions, adversarial_predictions, labels
+        )
+        # Zostaje pierwsza próbka o najwyższym priorytecie.
+        if priority > example_priority:
+            example_priority = priority
             example = {
                 "true_label": CLASS_NAMES[labels[index].item()],
                 "clean_prediction": CLASS_NAMES[clean_predictions[index].item()],
@@ -159,10 +178,7 @@ def run_attack(request):
                 ],
                 "clean_image": tensor_to_data_url(images[index]),
                 "adversarial_image": tensor_to_data_url(adversarial_images[index]),
-                "attack_successful": bool(
-                    clean_predictions[index].eq(labels[index]).item()
-                    and adversarial_predictions[index].ne(labels[index]).item()
-                ),
+                "attack_successful": priority == 2,
             }
 
         processed += labels.size(0)

@@ -71,6 +71,16 @@ type AttackRunResponse = {
   saved_to_history?: boolean;
 };
 
+function describeExample(example: AttackRunResponse["example"]) {
+  if (example.attack_successful) {
+    return "Atak zmienił poprawną klasyfikację. To pierwsza próbka, na której atak się powiódł.";
+  }
+  if (example.clean_prediction === example.true_label) {
+    return "Atak nie zmienił poprawnej klasyfikacji tej próbki. Żaden atak w tym uruchomieniu się nie powiódł.";
+  }
+  return "Model mylił się już przed atakiem, tak jak na wszystkich próbkach w tym uruchomieniu.";
+}
+
 type ApiAttackResult = {
   model: string;
   attack: string;
@@ -799,7 +809,7 @@ function AttacksLabPage() {
                 <p className="text-slate-500">True label: <span className="text-white">{result.example.true_label}</span></p>
                 <p className="mt-1 text-slate-500">Clean prediction: <span className="text-white">{result.example.clean_prediction}</span></p>
                 <p className="mt-1 text-slate-500">Adversarial prediction: <span className="text-white">{result.example.adversarial_prediction}</span></p>
-                <p className="mt-2 text-slate-400">{result.example.attack_successful ? "Atak zmienił poprawną klasyfikację." : "Atak nie zmienił poprawnej klasyfikacji tej próbki."}</p>
+                <p className="mt-2 text-slate-400">{describeExample(result.example)}</p>
               </div>
             </div>
             <p className="text-[10px] leading-5 text-slate-600">{result.metric_definition}</p>
@@ -1224,6 +1234,14 @@ function ComingSoonPage({ page }: { page: Page }) {
   );
 }
 
+function footerSource(page: Page, testSamples: number) {
+  if (page === "Defense & Training") return "Metrics: training and validation history";
+  if (page === "Attacks Lab") return "Metrics: selected number of test samples";
+  if (page === "Experiments") return "Metrics: saved Attacks Lab runs";
+  if (page === "Settings") return "";
+  return `Metrics: final test evaluation · ${testSamples.toLocaleString("en-US")} samples`;
+}
+
 function App() {
   const [apiStatus, setApiStatus] = useState<"checking" | "connected" | "disconnected">("checking");
   const [metrics, setMetrics] = useState<MetricsResponse | null>(null);
@@ -1285,7 +1303,7 @@ function App() {
             page === "Settings" ? <SettingsPage /> :
             <ComingSoonPage page={page} />
           )}
-          {metrics && <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] py-5 text-[11px] text-slate-600"><span>Adversarial Lab · {metrics.dataset} Research Project</span><span>Metrics: final test evaluation · {metrics.test_samples.toLocaleString("en-US")} samples</span></footer>}
+          {metrics && <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] py-5 text-[11px] text-slate-600"><span>Adversarial Lab · {metrics.dataset} Research Project</span><span>{footerSource(page, metrics.test_samples)}</span></footer>}
         </div>
       </main>
     </div>
