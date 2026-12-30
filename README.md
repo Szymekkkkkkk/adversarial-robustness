@@ -343,7 +343,7 @@ Należy pamiętać, że ustalenie seeda nie gwarantuje identycznych wyników bit
 
 Projekt realizowany jest w ramach pracy akademickiej i ma charakter badawczo-programistyczny.
 
-Podczas realizacji wykorzystywano materiały dydaktyczne, dokumentację techniczną, wiedzę zdobytą na studiach oraz narzędzia AI jako wsparcie w nauce, analizie i rozwoju implementacji.
+Podczas realizacji wykorzystywano materiały dydaktyczne, dokumentację techniczną, wiedzę zdobytą na studiach oraz narzędzia AI jako wsparcie w nauce, analizie i rozwoju implementacji. Zakres pomocy AI, także przy badaniach uzupełniających i tekście sprawozdania, opisano w `reports/sprawozdanie.md`.
 
 Istotnym elementem projektu było samodzielne opracowanie, implementowanie, testowanie i analizowanie poszczególnych elementów systemu.
 

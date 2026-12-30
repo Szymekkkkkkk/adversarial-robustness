@@ -375,6 +375,15 @@ Wnioski:
 5. Najważniejszym parametrem obrony jest $\epsilon$ użyty w treningu. Powinien odpowiadać sile ataku, przed którym model ma chronić.
 6. Żadna z obron nie działa przy $\epsilon=0{,}08$, jeśli model trenowano z $\epsilon=0{,}01$. Trening adversarialny zmniejsza ryzyko, ale go nie usuwa.
 
+# Wykorzystanie narzędzi AI
+
+W projekcie korzystaliśmy z narzędzi sztucznej inteligencji, w tym z asystenta Claude (Anthropic). AI wspierało naukę, analizę i rozwój implementacji podstawowej wersji projektu. Asystent Claude dodatkowo:
+
+- sprawdził kod i wyniki oraz wskazał błędy, które następnie poprawił,
+- przygotował kod i przeprowadził badania z rozdziałów 5.4 i 6 (powtórzenia dla trzech seedów, silniejszy atak PGD, grid search i badanie $\epsilon$) oraz przeliczył wyniki z rozdziału 5.3,
+- uzupełnił notatnik z analizą danych i testy,
+- przygotował tekst tego sprawozdania na podstawie kodu i wyników projektu.
+
 # Literatura
 
 1. I. Goodfellow, J. Shlens, C. Szegedy, *Explaining and Harnessing Adversarial Examples*, ICLR 2015, [arXiv:1412.6572](https://arxiv.org/abs/1412.6572).

@@ -1,0 +1,122 @@
+[
+    {
+        "epoch": 1,
+        "train_loss": 1.7508011362711589,
+        "train_adversarial_accuracy": 34.666666666666664,
+        "val_loss": 1.5715418668746948,
+        "val_clean_accuracy": 52.42,
+        "val_robust_accuracy": 41.4
+    },
+    {
+        "epoch": 2,
+        "train_loss": 1.5303983364105225,
+        "train_adversarial_accuracy": 43.117777777777775,
+        "val_loss": 1.4566283170700074,
+        "val_clean_accuracy": 57.74,
+        "val_robust_accuracy": 44.7
+    },
+    {
+        "epoch": 3,
+        "train_loss": 1.4370277142842611,
+        "train_adversarial_accuracy": 46.315555555555555,
+        "val_loss": 1.4059178943634034,
+        "val_clean_accuracy": 61.26,
+        "val_robust_accuracy": 46.92
+    },
+    {
+        "epoch": 4,
+        "train_loss": 1.3749969429439968,
+        "train_adversarial_accuracy": 48.96,
+        "val_loss": 1.3337976346969604,
+        "val_clean_accuracy": 64.74,
+        "val_robust_accuracy": 50.18
+    },
+    {
+        "epoch": 5,
+        "train_loss": 1.325039347691006,
+        "train_adversarial_accuracy": 50.815555555555555,
+        "val_loss": 1.288182642364502,
+        "val_clean_accuracy": 67.84,
+        "val_robust_accuracy": 51.08
+    },
+    {
+        "epoch": 6,
+        "train_loss": 1.2856127751456368,
+        "train_adversarial_accuracy": 51.973333333333336,
+        "val_loss": 1.2796373083114625,
+        "val_clean_accuracy": 67.64,
+        "val_robust_accuracy": 51.72
+    },
+    {
+        "epoch": 7,
+        "train_loss": 1.2492453664779664,
+        "train_adversarial_accuracy": 53.437777777777775,
+        "val_loss": 1.2537504062652587,
+        "val_clean_accuracy": 69.48,
+        "val_robust_accuracy": 52.72
+    },
+    {
+        "epoch": 8,
+        "train_loss": 1.2166794537862142,
+        "train_adversarial_accuracy": 54.56,
+        "val_loss": 1.2659424224853515,
+        "val_clean_accuracy": 69.96,
+        "val_robust_accuracy": 52.26
+    },
+    {
+        "epoch": 9,
+        "train_loss": 1.1931521143171522,
+        "train_adversarial_accuracy": 55.49777777777778,
+        "val_loss": 1.2542540149688721,
+        "val_clean_accuracy": 69.82,
+        "val_robust_accuracy": 52.62
+    },
+    {
+        "epoch": 10,
+        "train_loss": 1.16456474064721,
+        "train_adversarial_accuracy": 56.406666666666666,
+        "val_loss": 1.2158524700164794,
+        "val_clean_accuracy": 72.08,
+        "val_robust_accuracy": 53.54
+    },
+    {
+        "epoch": 11,
+        "train_loss": 1.1447358954323663,
+        "train_adversarial_accuracy": 57.25555555555555,
+        "val_loss": 1.2308821632385254,
+        "val_clean_accuracy": 71.88,
+        "val_robust_accuracy": 53.24
+    },
+    {
+        "epoch": 12,
+        "train_loss": 1.1262380128224692,
+        "train_adversarial_accuracy": 57.87111111111111,
+        "val_loss": 1.2092423082351684,
+        "val_clean_accuracy": 72.86,
+        "val_robust_accuracy": 53.44
+    },
+    {
+        "epoch": 13,
+        "train_loss": 1.1044027244991725,
+        "train_adversarial_accuracy": 58.80444444444444,
+        "val_loss": 1.1997017524719238,
+        "val_clean_accuracy": 73.08,
+        "val_robust_accuracy": 54.48
+    },
+    {
+        "epoch": 14,
+        "train_loss": 1.0819980812920464,
+        "train_adversarial_accuracy": 59.431111111111115,
+        "val_loss": 1.2065043529510497,
+        "val_clean_accuracy": 72.9,
+        "val_robust_accuracy": 54.16
+    },
+    {
+        "epoch": 15,
+        "train_loss": 1.0685205120510526,
+        "train_adversarial_accuracy": 59.96666666666667,
+        "val_loss": 1.2087046909332275,
+        "val_clean_accuracy": 73.2,
+        "val_robust_accuracy": 54.38
+    }
+]
